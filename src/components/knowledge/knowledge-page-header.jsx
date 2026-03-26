@@ -1,0 +1,66 @@
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-dialog";
+import KnowledgeDocumentDialog from "@/components/knowledge/knowledge-document-dialog";
+
+export default function KnowledgePageHeader({
+  title,
+  description,
+  filter = "documents",
+}) {
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
+
+  const actionMap = {
+    documents: {
+      label: "إضافة مستند",
+      onClick: () => setIsDocumentDialogOpen(true),
+      disabled: false,
+    },
+    categories: {
+      label: "إضافة تصنيف",
+      onClick: () => setIsCategoryDialogOpen(true),
+      disabled: false,
+    },
+    data_sources: null,
+    sync_logs: null,
+  };
+
+  const action = actionMap[filter];
+
+  return (
+    <>
+      <div className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <p className="text-sm leading-7 text-muted-foreground">{description}</p>
+        </div>
+
+        {action ? (
+          <Button
+            type="button"
+            className="w-full lg:w-auto"
+            onClick={action.onClick}
+            disabled={action.disabled}
+          >
+            <Plus className="ml-2 h-4 w-4" />
+            {action.label}
+          </Button>
+        ) : null}
+      </div>
+
+      <KnowledgeCategoryDialog
+        open={isCategoryDialogOpen}
+        onOpenChange={setIsCategoryDialogOpen}
+      />
+
+      <KnowledgeDocumentDialog
+        open={isDocumentDialogOpen}
+        onOpenChange={setIsDocumentDialogOpen}
+      />
+    </>
+  );
+}
