@@ -8,27 +8,27 @@ export default function ChatWelcome() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl mx-auto">
       {/* Hero */}
       <div className="mb-10 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary">
-          <Sparkles className="h-8 w-8" />
+        <div className="flex items-center justify-center w-16 h-16 mx-auto mb-4 rounded-3xl bg-primary/10 text-primary">
+          <Sparkles className="w-8 h-8" />
         </div>
 
         <h1 className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          أهلاً بك في مساعد الشركة الذكي
+          المساعد الذكي بشركة مكيون
         </h1>
 
-        <p className="mx-auto max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+        <p className="max-w-2xl mx-auto text-sm leading-7 text-muted-foreground sm:text-base">
           منصة داخلية تساعد الموظفين على تنفيذ المهام اليومية بشكل أسرع، مثل
           التلخيص، كتابة الردود، تحليل النصوص، ودعم الأعمال التشغيلية.
         </p>
       </div>
 
       {/* Feature Cards */}
-      <div className="mb-8 grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div className="grid gap-4 mb-8 md:grid-cols-3">
+        <div className="p-4 border rounded-2xl bg-card">
+          <div className="flex items-center justify-center w-10 h-10 mb-3 rounded-xl bg-primary/10 text-primary">
             <BrainCircuit />
           </div>
           <h3 className="mb-1 font-semibold">ذكاء في المساعدة</h3>
@@ -37,8 +37,8 @@ export default function ChatWelcome() {
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="p-4 border rounded-2xl bg-card">
+          <div className="flex items-center justify-center w-10 h-10 mb-3 rounded-xl bg-primary/10 text-primary">
             <ShieldCheck />
           </div>
           <h3 className="mb-1 font-semibold">بيئة داخلية آمنة</h3>
@@ -47,8 +47,8 @@ export default function ChatWelcome() {
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="p-4 border rounded-2xl bg-card">
+          <div className="flex items-center justify-center w-10 h-10 mb-3 rounded-xl bg-primary/10 text-primary">
             <Sparkles />
           </div>
           <h3 className="mb-1 font-semibold">جاهز للتوسع</h3>
@@ -68,7 +68,7 @@ export default function ChatWelcome() {
           {suggestions.map((item, index) => (
             <button
               key={index}
-              className="rounded-2xl border bg-card px-4 py-4 text-right text-sm transition hover:bg-muted"
+              className="px-4 py-4 text-sm text-right transition border rounded-2xl bg-card hover:bg-muted"
             >
               {item}
             </button>

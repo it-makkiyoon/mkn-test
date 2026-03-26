@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
 
 :root {
     --card: oklch(1 0 0);
@@ -151,11 +151,11 @@
   }
 
   svg.lucide {
-  @apply h-4 w-4;
+  @apply w-4 h-4;
 }
 
       /* svg.lucide {
-    @apply h-10 w-10;
+    @apply w-10 h-10;
   } */
 }
 
