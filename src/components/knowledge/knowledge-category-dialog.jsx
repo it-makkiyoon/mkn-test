@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+const [isSubmitting, setIsSubmitting] = useState(false);
 import { useKnowledge } from "@/components/knowledge/knowledge-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,11 @@ export default function KnowledgeCategoryDialog({
     return isEditMode ? "حفظ التعديلات" : "إضافة التصنيف";
   }, [isEditMode]);
 
-  const handleSubmit = () => {
+const handleSubmit = async () => {
+  try {
+    setIsSubmitting(true);
+    setError("");
+
     const payload = {
       name: form.name,
       slug: form.slug || buildSlug(form.name),
@@ -71,8 +76,8 @@ export default function KnowledgeCategoryDialog({
     };
 
     const result = isEditMode
-      ? updateCategory(initialData?.id, payload)
-      : createCategory(payload);
+      ? await updateCategory(initialData?.id, payload)
+      : await createCategory(payload);
 
     if (!result.success) {
       setError(result.message || "حدث خطأ غير متوقع.");
@@ -80,7 +85,10 @@ export default function KnowledgeCategoryDialog({
     }
 
     onOpenChange(false);
-  };
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -89,7 +97,7 @@ export default function KnowledgeCategoryDialog({
           <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
+        <div className="py-2 space-y-5">
           <div className="space-y-2">
             <Label htmlFor="category-name">اسم التصنيف</Label>
             <Input
@@ -142,7 +150,7 @@ export default function KnowledgeCategoryDialog({
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl border bg-muted/30 px-4 py-3">
+          <div className="flex items-center justify-between px-4 py-3 border rounded-2xl bg-muted/30">
             <div className="space-y-1">
               <p className="text-sm font-medium">تفعيل التصنيف</p>
               <p className="text-xs text-muted-foreground">
@@ -162,16 +170,16 @@ export default function KnowledgeCategoryDialog({
           </div>
 
           {error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+            <div className="px-4 py-3 text-sm text-red-700 border border-red-200 rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
               {error}
             </div>
           ) : null}
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button type="button" onClick={handleSubmit}>
-            {submitLabel}
-          </Button>
+<Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+  {isSubmitting ? "جارٍ الحفظ..." : submitLabel}
+</Button>
 
           <Button
             type="button"

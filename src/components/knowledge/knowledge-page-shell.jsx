@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import KnowledgePageHeader from "@/components/knowledge/knowledge-page-header";
-import KnowledgeTabs from "@/components/knowledge/knowledge-tabs";
-import KnowledgeStats from "@/components/knowledge/knowledge-stats";
-import KnowledgeFilters from "@/components/knowledge/knowledge-filters";
-import KnowledgeTable from "@/components/knowledge/knowledge-table";
-import { useKnowledge } from "@/components/knowledge/knowledge-provider";
+ import { useMemo, useState } from "react";
+ import KnowledgePageHeader from "@/components/knowledge/knowledge-page-header";
+ import KnowledgeTabs from "@/components/knowledge/knowledge-tabs";
+ import KnowledgeStats from "@/components/knowledge/knowledge-stats";
+ import KnowledgeFilters from "@/components/knowledge/knowledge-filters";
+ import KnowledgeTable from "@/components/knowledge/knowledge-table";
+ import { useKnowledge } from "@/components/knowledge/knowledge-provider";
+import KnowledgeProvider from "@/components/knowledge/knowledge-provider";
 
 export default function KnowledgePageShell({
   title,
@@ -14,12 +15,18 @@ export default function KnowledgePageShell({
   filter = "documents",
   showStats = false,
 }) {
-  const {
-    documents,
-    categoriesWithCounts,
-    dataSourcesWithCounts,
-    syncLogsWithContext,
-  } = useKnowledge();
+const {
+  documents,
+  categoriesWithCounts,
+  dataSourcesWithCounts,
+  syncLogsWithContext,
+  categoriesLoading,
+  categoriesError,
+  refetchCategories,
+  documentsLoading,
+  documentsError,
+  refetchDocuments,
+} = useKnowledge();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -96,6 +103,107 @@ export default function KnowledgePageShell({
     statusFilter,
     categoryFilter,
   ]);
+
+    if (filter === "categories" && categoriesLoading) {
+    return (
+      <div className="space-y-6">
+        <KnowledgePageHeader
+          title={title}
+          description={description}
+          filter={filter}
+        />
+
+        <KnowledgeTabs />
+
+        {showStats ? <KnowledgeStats /> : null}
+
+        <div className="p-6 text-sm border shadow-sm rounded-2xl bg-card text-muted-foreground">
+          جارٍ تحميل تصنيفات قاعدة المعرفة...
+        </div>
+      </div>
+    );
+  }
+
+  if (filter === "categories" && categoriesError) {
+    return (
+      <div className="space-y-6">
+        <KnowledgePageHeader
+          title={title}
+          description={description}
+          filter={filter}
+        />
+
+        <KnowledgeTabs />
+
+        {showStats ? <KnowledgeStats /> : null}
+
+        <div className="p-6 text-sm text-red-700 border border-red-200 shadow-sm rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+          <div className="space-y-3">
+            <p>{categoriesError}</p>
+
+            <button
+              type="button"
+              onClick={refetchCategories}
+              className="inline-flex items-center px-3 py-2 text-sm font-medium border rounded-xl"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (filter === "documents" && documentsLoading) {
+  return (
+    <div className="space-y-6">
+      <KnowledgePageHeader
+        title={title}
+        description={description}
+        filter={filter}
+      />
+
+      <KnowledgeTabs />
+
+      {showStats ? <KnowledgeStats /> : null}
+
+      <div className="p-6 text-sm border shadow-sm rounded-2xl bg-card text-muted-foreground">
+        جارٍ تحميل مستندات قاعدة المعرفة...
+      </div>
+    </div>
+  );
+}
+
+if (filter === "documents" && documentsError) {
+  return (
+    <div className="space-y-6">
+      <KnowledgePageHeader
+        title={title}
+        description={description}
+        filter={filter}
+      />
+
+      <KnowledgeTabs />
+
+      {showStats ? <KnowledgeStats /> : null}
+
+      <div className="p-6 text-sm text-red-700 border border-red-200 shadow-sm rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <div className="space-y-3">
+          <p>{documentsError}</p>
+
+          <button
+            type="button"
+            onClick={refetchDocuments}
+            className="inline-flex items-center px-3 py-2 text-sm font-medium border rounded-xl"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+  
 
   return (
     <div className="space-y-6">

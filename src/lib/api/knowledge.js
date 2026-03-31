@@ -31,9 +31,7 @@ function normalizeCategory(item = {}) {
       item.knowledge_documents_count ??
       0,
     syncedDocumentsCount:
-      item.synced_documents_count ??
-      item.syncedDocumentsCount ??
-      0,
+      item.synced_documents_count ?? item.syncedDocumentsCount ?? 0,
   };
 }
 
@@ -53,10 +51,161 @@ function normalizeCategoryList(payload) {
   return [];
 }
 
+function normalizeDocument(item = {}) {
+  return {
+    id: item.id,
+    type: "document",
+    title: item.title ?? item.name ?? "",
+    fileName: item.file_name ?? item.fileName ?? "",
+    fileType: item.file_type ?? item.fileType ?? "txt",
+    categoryId: item.category_id ?? item.categoryId ?? "",
+    sourceId: item.source_id ?? item.sourceId ?? "src_upload",
+    sourceType: item.source_type ?? item.sourceType ?? "upload",
+    status: item.status ?? "draft",
+    chunksCount: item.chunks_count ?? item.chunksCount ?? 0,
+    fileSize: item.file_size ?? item.fileSize ?? 0,
+    uploadedBy: item.uploaded_by_name ?? item.uploadedBy ?? "Admin",
+    uploadedAt: item.created_at ?? item.uploadedAt ?? null,
+    updatedAt: item.updated_at ?? item.updatedAt ?? null,
+    lastSyncedAt: item.last_synced_at ?? item.lastSyncedAt ?? null,
+    storagePath: item.storage_path ?? item.storagePath ?? null,
+    errorMessage: item.error_message ?? item.errorMessage ?? null,
+  };
+}
+
+function normalizeDocumentList(payload) {
+  if (Array.isArray(payload)) {
+    return payload.map(normalizeDocument);
+  }
+
+  if (Array.isArray(payload?.items)) {
+    return payload.items.map(normalizeDocument);
+  }
+
+  if (Array.isArray(payload?.data)) {
+    return payload.data.map(normalizeDocument);
+  }
+
+  return [];
+}
+
+export async function fetchKnowledgeDocuments(params = {}) {
+  const response = await apiClient.get(
+    API_ENDPOINTS.knowledge.documents.index,
+    {
+      params,
+    },
+  );
+
+  const payload = extractPayload(response);
+
+  return {
+    items: normalizeDocumentList(payload),
+    meta: extractPagination(response),
+    raw: response.data,
+  };
+}
+
+export async function createKnowledgeDocument(payload) {
+  await getCsrfCookie();
+
+  const formData = new FormData();
+  formData.append("title", payload.title);
+  formData.append("category_id", payload.categoryId);
+
+  if (payload.file) {
+    formData.append("file", payload.file);
+  }
+
+  const response = await apiClient.post(
+    API_ENDPOINTS.knowledge.documents.store,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    },
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: normalizeDocument(data),
+    raw: response.data,
+  };
+}
+
+export async function updateKnowledgeDocument(id, payload) {
+  await getCsrfCookie();
+
+  const response = await apiClient.put(
+    API_ENDPOINTS.knowledge.documents.update(id),
+    {
+      title: payload.title,
+      category_id: payload.categoryId,
+      status: payload.status,
+    },
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: normalizeDocument(data),
+    raw: response.data,
+  };
+}
+
+export async function deleteKnowledgeDocument(id) {
+  await getCsrfCookie();
+
+  const response = await apiClient.delete(
+    API_ENDPOINTS.knowledge.documents.delete(id),
+  );
+
+  return {
+    success: true,
+    raw: response.data,
+  };
+}
+
+export async function bulkDeleteKnowledgeDocuments(ids = []) {
+  await getCsrfCookie();
+
+  const response = await apiClient.post(
+    API_ENDPOINTS.knowledge.documents.bulkDelete,
+    {
+      ids,
+    },
+  );
+
+  return {
+    success: true,
+    raw: response.data,
+  };
+}
+
+export async function resyncKnowledgeDocument(id) {
+  await getCsrfCookie();
+
+  const response = await apiClient.post(
+    API_ENDPOINTS.knowledge.documents.resync(id),
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: data ? normalizeDocument(data) : null,
+    raw: response.data,
+  };
+}
+
 export async function fetchKnowledgeCategories(params = {}) {
-  const response = await apiClient.get(API_ENDPOINTS.knowledge.categories.index, {
-    params,
-  });
+  const response = await apiClient.get(
+    API_ENDPOINTS.knowledge.categories.index,
+    {
+      params,
+    },
+  );
 
   const payload = extractPayload(response);
 
@@ -77,7 +226,7 @@ export async function createKnowledgeCategory(payload) {
       slug: payload.slug,
       description: payload.description,
       status: payload.isActive ? "active" : "hidden",
-    }
+    },
   );
 
   const data = extractPayload(response);
@@ -98,7 +247,7 @@ export async function updateKnowledgeCategory(id, payload) {
       slug: payload.slug,
       description: payload.description,
       status: payload.isActive ? "active" : "hidden",
-    }
+    },
   );
 
   const data = extractPayload(response);
@@ -113,7 +262,7 @@ export async function deleteKnowledgeCategory(id) {
   await getCsrfCookie();
 
   const response = await apiClient.delete(
-    API_ENDPOINTS.knowledge.categories.delete(id)
+    API_ENDPOINTS.knowledge.categories.delete(id),
   );
 
   return {
@@ -126,13 +275,158 @@ export async function toggleKnowledgeCategoryStatus(id) {
   await getCsrfCookie();
 
   const response = await apiClient.post(
-    API_ENDPOINTS.knowledge.categories.toggleStatus(id)
+    API_ENDPOINTS.knowledge.categories.toggleStatus(id),
   );
 
   const data = extractPayload(response);
 
   return {
     item: data ? normalizeCategory(data) : null,
+    raw: response.data,
+  };
+}
+
+function normalizeSource(item = {}) {
+  return {
+    id: item.id,
+    type: "source",
+    name: item.name ?? "",
+    sourceType: item.type ?? item.sourceType ?? "manual",
+    status: item.status ?? "connected",
+    config: item.config ?? {},
+    lastSyncAt: item.last_sync_at ?? item.lastSyncAt ?? null,
+    createdAt: item.created_at ?? item.createdAt ?? null,
+    updatedAt: item.updated_at ?? item.updatedAt ?? null,
+    documentsCount: item.documents_count ?? item.documentsCount ?? 0,
+    syncedDocumentsCount:
+      item.synced_documents_count ?? item.syncedDocumentsCount ?? 0,
+  };
+}
+
+function normalizeSourceList(payload) {
+  if (Array.isArray(payload)) return payload.map(normalizeSource);
+  if (Array.isArray(payload?.items)) return payload.items.map(normalizeSource);
+  if (Array.isArray(payload?.data)) return payload.data.map(normalizeSource);
+  return [];
+}
+
+function normalizeSyncLog(item = {}) {
+  return {
+    id: item.id,
+    documentId: item.document_id ?? item.documentId ?? null,
+    categoryId: item.category_id ?? item.categoryId ?? null,
+    sourceId: item.source_id ?? item.sourceId ?? null,
+    status: item.status ?? "pending",
+    operationType: item.operation_type ?? item.operationType ?? "sync",
+    startedAt: item.started_at ?? item.startedAt ?? null,
+    completedAt: item.completed_at ?? item.completedAt ?? null,
+    errorMessage: item.error_message ?? item.errorMessage ?? null,
+  };
+}
+
+function normalizeSyncLogList(payload) {
+  if (Array.isArray(payload)) return payload.map(normalizeSyncLog);
+  if (Array.isArray(payload?.items)) return payload.items.map(normalizeSyncLog);
+  if (Array.isArray(payload?.data)) return payload.data.map(normalizeSyncLog);
+  return [];
+}
+
+export async function fetchKnowledgeSources(params = {}) {
+  const response = await apiClient.get(API_ENDPOINTS.knowledge.sources.index, {
+    params,
+  });
+
+  const payload = extractPayload(response);
+
+  return {
+    items: normalizeSourceList(payload),
+    meta: extractPagination(response),
+    raw: response.data,
+  };
+}
+
+export async function createKnowledgeSource(payload) {
+  await getCsrfCookie();
+
+  const response = await apiClient.post(API_ENDPOINTS.knowledge.sources.store, {
+    name: payload.name,
+    type: payload.sourceType,
+    status: payload.status,
+    config: payload.config ?? {},
+    last_sync_at: payload.lastSyncAt,
+  });
+
+  const data = extractPayload(response);
+
+  return {
+    item: normalizeSource(data),
+    raw: response.data,
+  };
+}
+
+export async function updateKnowledgeSource(id, payload) {
+  await getCsrfCookie();
+
+  const response = await apiClient.put(
+    API_ENDPOINTS.knowledge.sources.update(id),
+    {
+      name: payload.name,
+      type: payload.sourceType,
+      status: payload.status,
+      config: payload.config ?? {},
+      last_sync_at: payload.lastSyncAt,
+    },
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: normalizeSource(data),
+    raw: response.data,
+  };
+}
+
+export async function deleteKnowledgeSource(id) {
+  await getCsrfCookie();
+
+  const response = await apiClient.delete(
+    API_ENDPOINTS.knowledge.sources.delete(id),
+  );
+
+  return {
+    success: true,
+    raw: response.data,
+  };
+}
+
+export async function updateKnowledgeSourceStatus(id, status) {
+  await getCsrfCookie();
+
+  const response = await apiClient.post(
+    API_ENDPOINTS.knowledge.sources.updateStatus(id),
+    {
+      status,
+    },
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: data ? normalizeSource(data) : null,
+    raw: response.data,
+  };
+}
+
+export async function fetchKnowledgeSyncLogs(params = {}) {
+  const response = await apiClient.get(API_ENDPOINTS.knowledge.syncLogs.index, {
+    params,
+  });
+
+  const payload = extractPayload(response);
+
+  return {
+    items: normalizeSyncLogList(payload),
+    meta: extractPagination(response),
     raw: response.data,
   };
 }

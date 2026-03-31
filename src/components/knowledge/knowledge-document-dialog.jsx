@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useKnowledge } from "@/components/knowledge/knowledge-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import {
   Dialog,
   DialogContent,
@@ -39,17 +40,25 @@ export default function KnowledgeDocumentDialog({
   mode = "create", // create | edit
   initialData = null,
 }) {
-  const { createDocument, updateDocument, categoriesWithCounts } = useKnowledge();
+  const { createDocument, updateDocument, categoriesWithCounts } =
+    useKnowledge();
 
   const isEditMode = mode === "edit";
 
   const activeCategories = useMemo(
     () => categoriesWithCounts.filter((item) => item.isActive),
-    [categoriesWithCounts]
+    [categoriesWithCounts],
   );
 
   const fallbackCategoryId =
-    initialData?.categoryId || activeCategories[0]?.id || categoriesWithCounts[0]?.id || "";
+    initialData?.categoryId ||
+    activeCategories[0]?.id ||
+    categoriesWithCounts[0]?.id ||
+    "";
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [selectedFile, setSelectedFile] = useState(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -79,6 +88,7 @@ export default function KnowledgeDocumentDialog({
     });
 
     setError("");
+    setSelectedFile(null);
   }, [open, initialData, fallbackCategoryId]);
 
   const dialogTitle = useMemo(() => {
@@ -89,46 +99,50 @@ export default function KnowledgeDocumentDialog({
     return isEditMode ? "حفظ التعديلات" : "إضافة المستند";
   }, [isEditMode]);
 
-  const handleSubmit = () => {
-    if (!form.title.trim()) {
-      setError("عنوان المستند مطلوب.");
-      return;
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+      setError("");
+
+      if (!form.title.trim()) {
+        setError("عنوان المستند مطلوب.");
+        return;
+      }
+
+      if (!form.categoryId) {
+        setError("يرجى اختيار تصنيف للمستند.");
+        return;
+      }
+
+      if (!isEditMode && !selectedFile) {
+        setError("يرجى اختيار ملف فعلي للرفع.");
+        return;
+      }
+
+      const payload = {
+        title: form.title.trim(),
+        categoryId: form.categoryId,
+        status: form.status,
+      };
+
+      if (!isEditMode && selectedFile) {
+        payload.file = selectedFile;
+      }
+
+      const result = isEditMode
+        ? await updateDocument(initialData?.id, payload)
+        : await createDocument(payload);
+
+      if (!result.success) {
+        setError(result.message || "حدث خطأ غير متوقع.");
+        return;
+      }
+
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (!form.fileName.trim()) {
-      setError("اسم الملف مطلوب.");
-      return;
-    }
-
-    if (!form.categoryId) {
-      setError("يرجى اختيار تصنيف للمستند.");
-      return;
-    }
-
-    const payload = {
-      title: form.title.trim(),
-      fileName: form.fileName.trim(),
-      fileType: form.fileType,
-      categoryId: form.categoryId,
-      status: form.status,
-      chunksCount:
-        form.status === "synced" ? Number(form.chunksCount || 0) : Number(form.chunksCount || 0),
-      fileSize: Number(form.fileSize || 0),
-      errorMessage: form.status === "failed" ? form.errorMessage.trim() : null,
-    };
-
-    const result = isEditMode
-      ? updateDocument(initialData?.id, payload)
-      : createDocument(payload);
-
-    if (!result.success) {
-      setError(result.message || "حدث خطأ غير متوقع.");
-      return;
-    }
-
-    onOpenChange(false);
   };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[620px]" dir="rtl">
@@ -153,45 +167,77 @@ export default function KnowledgeDocumentDialog({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="document-file-name">اسم الملف</Label>
-            <Input
-              id="document-file-name"
-              dir="ltr"
-              value={form.fileName}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  fileName: event.target.value,
-                }))
-              }
-              placeholder="hr-policy.docx"
-            />
-          </div>
+          {isEditMode ? (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="document-file-name">اسم الملف</Label>
+                <Input
+                  id="document-file-name"
+                  dir="ltr"
+                  value={form.fileName}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      fileName: event.target.value,
+                    }))
+                  }
+                  placeholder="hr-policy.docx"
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label>نوع الملف</Label>
-            <Select
-              value={form.fileType}
-              onValueChange={(value) =>
-                setForm((prev) => ({
-                  ...prev,
-                  fileType: value,
-                }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="اختر نوع الملف" />
-              </SelectTrigger>
-              <SelectContent>
-                {FILE_TYPES.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <div className="space-y-2">
+                <Label>نوع الملف</Label>
+                <Select
+                  value={form.fileType}
+                  onValueChange={(value) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      fileType: value,
+                    }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="اختر نوع الملف" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FILE_TYPES.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="document-file-upload">رفع الملف</Label>
+              <Input
+                id="document-file-upload"
+                type="file"
+                accept=".txt,.docx"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null;
+
+                  setSelectedFile(file);
+
+                  setForm((prev) => ({
+                    ...prev,
+                    fileName: file?.name || "",
+                    fileType: file?.name?.toLowerCase().endsWith(".txt")
+                      ? "txt"
+                      : "docx",
+                    fileSize: file?.size || 0,
+                  }));
+                }}
+              />
+              {form.fileName ? (
+                <p className="text-xs text-muted-foreground">
+                  الملف المختار: {form.fileName}
+                </p>
+              ) : null}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>التصنيف</Label>
@@ -227,7 +273,9 @@ export default function KnowledgeDocumentDialog({
                   ...prev,
                   status: value,
                   chunksCount:
-                    value === "synced" && !prev.chunksCount ? 12 : prev.chunksCount,
+                    value === "synced" && !prev.chunksCount
+                      ? 12
+                      : prev.chunksCount,
                   errorMessage: value !== "failed" ? "" : prev.errorMessage,
                 }))
               }
@@ -299,15 +347,15 @@ export default function KnowledgeDocumentDialog({
           ) : null}
 
           {error ? (
-            <div className="md:col-span-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+            <div className="px-4 py-3 text-sm text-red-700 border border-red-200 md:col-span-2 rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
               {error}
             </div>
           ) : null}
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button type="button" onClick={handleSubmit}>
-            {submitLabel}
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? "جارٍ الحفظ..." : submitLabel}
           </Button>
 
           <Button

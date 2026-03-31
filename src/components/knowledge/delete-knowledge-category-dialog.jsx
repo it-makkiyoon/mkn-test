@@ -18,6 +18,7 @@ export default function DeleteKnowledgeCategoryDialog({
 }) {
   const { deleteCategory } = useKnowledge();
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -25,10 +26,14 @@ export default function DeleteKnowledgeCategoryDialog({
     }
   }, [open]);
 
-  const handleDelete = () => {
-    if (!category) return;
+const handleDelete = async () => {
+  if (!category) return;
 
-    const result = deleteCategory(category.id);
+  try {
+    setIsSubmitting(true);
+    setError("");
+
+    const result = await deleteCategory(category.id);
 
     if (!result.success) {
       setError(result.message || "تعذر حذف التصنيف.");
@@ -36,7 +41,10 @@ export default function DeleteKnowledgeCategoryDialog({
     }
 
     onOpenChange(false);
-  };
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -45,7 +53,7 @@ export default function DeleteKnowledgeCategoryDialog({
           <DialogTitle>حذف التصنيف</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="py-2 space-y-4">
           <p className="text-sm leading-7 text-muted-foreground">
             هل أنت متأكد من حذف التصنيف{" "}
             <span className="font-medium text-foreground">
@@ -54,22 +62,27 @@ export default function DeleteKnowledgeCategoryDialog({
             ؟
           </p>
 
-          <div className="rounded-2xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          <div className="px-4 py-3 text-sm border rounded-2xl bg-muted/30 text-muted-foreground">
             إذا كان التصنيف مرتبطًا بمستندات حالية، فسيتم منع الحذف حتى يتم نقل
             المستندات أو حذفها أولًا.
           </div>
 
           {error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+            <div className="px-4 py-3 text-sm text-red-700 border border-red-200 rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
               {error}
             </div>
           ) : null}
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button type="button" variant="destructive" onClick={handleDelete}>
-            حذف التصنيف
-          </Button>
+<Button
+  type="button"
+  variant="destructive"
+  onClick={handleDelete}
+  disabled={isSubmitting}
+>
+  {isSubmitting ? "جارٍ الحذف..." : "حذف التصنيف"}
+</Button>
 
           <Button
             type="button"
