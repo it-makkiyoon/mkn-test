@@ -33,7 +33,7 @@ export default function KnowledgePageHeader({
 
   return (
     <>
-      <div className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 p-6 border shadow-sm rounded-3xl bg-card lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="text-sm leading-7 text-muted-foreground">{description}</p>
@@ -46,7 +46,7 @@ export default function KnowledgePageHeader({
             onClick={action.onClick}
             disabled={action.disabled}
           >
-            <Plus className="ml-2 h-4 w-4" />
+            <Plus className="w-4 h-4 ml-2" />
             {action.label}
           </Button>
         ) : null}
@@ -55,11 +55,13 @@ export default function KnowledgePageHeader({
       <KnowledgeCategoryDialog
         open={isCategoryDialogOpen}
         onOpenChange={setIsCategoryDialogOpen}
+        mode="create"
       />
 
       <KnowledgeDocumentDialog
         open={isDocumentDialogOpen}
         onOpenChange={setIsDocumentDialogOpen}
+        mode="create"
       />
     </>
   );

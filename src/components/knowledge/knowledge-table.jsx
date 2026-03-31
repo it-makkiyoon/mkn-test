@@ -11,12 +11,8 @@ import {
   Activity,
   CheckCircle2,
   XCircle,
-  Pencil,
 } from "lucide-react";
 import { useKnowledge } from "@/components/knowledge/knowledge-provider";
-import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-dialog";
-import DeleteKnowledgeCategoryDialog from "@/components/knowledge/delete-knowledge-category-dialog";
-import KnowledgeDocumentDialog from "@/components/knowledge/knowledge-document-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -168,18 +164,8 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
   } = useKnowledge();
 
   const [selectedIds, setSelectedIds] = useState([]);
-
-  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
-  const [isDeleteCategoryDialogOpen, setIsDeleteCategoryDialogOpen] =
-    useState(false);
-  const [selectedCategory, setSelectedCategory] = useState(null);
-
-  const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState(null);
-
   const [isCategoryStatusUpdating, setIsCategoryStatusUpdating] =
     useState(null);
-
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [documentActionLoadingId, setDocumentActionLoadingId] = useState(null);
 
@@ -260,415 +246,265 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
     }
   };
 
-  // =========================
-  // Documents
-  // =========================
   if (view === "documents") {
     if (items.length === 0) {
       return (
-        <>
-          <EmptyState
-            icon={FileText}
-            title="لا توجد مستندات"
-            description="ابدأ بإضافة أول مستند ليتم إدخاله إلى قاعدة المعرفة ومعالجته عبر RAG."
-          />
-
-          <KnowledgeDocumentDialog
-            open={isDocumentDialogOpen}
-            onOpenChange={(open) => {
-              setIsDocumentDialogOpen(open);
-
-              if (!open) {
-                setSelectedDocument(null);
-              }
-            }}
-            mode="edit"
-            initialData={selectedDocument}
-          />
-        </>
+        <EmptyState
+          icon={FileText}
+          title="لا توجد مستندات"
+          description="لا توجد بيانات حالياً."
+        />
       );
     }
 
     return (
-      <>
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 border shadow-sm rounded-2xl bg-card">
-            <div className="text-sm text-muted-foreground">
-              عرض{" "}
-              <span className="font-medium text-foreground">
-                {items.length}
-              </span>{" "}
-              مستند
-              {selectedIds.length > 0 ? (
-                <>
-                  {" "}
-                  • المحدد{" "}
-                  <span className="font-medium text-foreground">
-                    {selectedIds.length}
-                  </span>
-                </>
-              ) : null}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleDeleteSelected}
-                disabled={selectedIds.length === 0 || isBulkDeleting}
-              >
-                {isBulkDeleting ? "جارٍ الحذف..." : "حذف المحدد"}
-              </Button>
-            </div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 border shadow-sm rounded-2xl bg-card">
+          <div className="text-sm text-muted-foreground">
+            عرض <span className="font-medium text-foreground">{items.length}</span>{" "}
+            مستند
+            {selectedIds.length > 0 ? (
+              <>
+                {" "}
+                • المحدد{" "}
+                <span className="font-medium text-foreground">
+                  {selectedIds.length}
+                </span>
+              </>
+            ) : null}
           </div>
 
-          <TableWrapper>
-            <table className="w-full min-w-[1180px] text-sm">
-              <thead className="bg-muted/40">
-                <tr className="border-b">
-                  <th className="w-12 px-4 py-3 text-right">
-                    <Checkbox
-                      checked={allSelected}
-                      onCheckedChange={(checked) =>
-                        toggleSelectAll(Boolean(checked))
-                      }
-                      aria-label="تحديد الكل"
-                    />
-                  </th>
-                  <th className="px-4 py-3 font-medium text-right">#</th>
-                  <th className="px-4 py-3 font-medium text-right">العنوان</th>
-                  <th className="px-4 py-3 font-medium text-right">التصنيف</th>
-                  <th className="px-4 py-3 font-medium text-right">المصدر</th>
-                  <th className="px-4 py-3 font-medium text-right">الحالة</th>
-                  <th className="px-4 py-3 font-medium text-right">
-                    آخر تحديث
-                  </th>
-                  <th className="px-4 py-3 font-medium text-right">Chunks</th>
-                  <th className="px-4 py-3 font-medium text-right">
-                    الإجراءات
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {items.map((item, index) => {
-                  const category = categoryMap[item.categoryId];
-
-                  return (
-                    <tr key={item.id} className="border-b last:border-b-0">
-                      <td className="px-4 py-3">
-                        <Checkbox
-                          checked={selectedIds.includes(item.id)}
-                          onCheckedChange={(checked) =>
-                            toggleRowSelection(item.id, Boolean(checked))
-                          }
-                          aria-label={`تحديد ${item.title}`}
-                        />
-                      </td>
-
-                      <td className="px-4 py-3 font-medium">{index + 1}</td>
-
-                      <td className="px-4 py-3">
-                        <div className="space-y-0.5">
-                          <div className="font-medium">{item.title}</div>
-                          <div className="text-xs uppercase text-muted-foreground">
-                            {item.fileType}
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3">
-                        {category?.name || "غير مصنف"}
-                      </td>
-
-                      <td className="px-4 py-3">الرفع اليدوي</td>
-
-                      <td className="px-4 py-3">
-                        <StatusBadge
-                          label={getDocumentStatusLabel(item.status)}
-                          className={getDocumentStatusClass(item.status)}
-                        />
-                      </td>
-
-                      <td className="px-4 py-3">
-                        {formatDate(item.updatedAt)}
-                      </td>
-
-                      <td className="px-4 py-3 font-medium">
-                        {item.chunksCount}
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="w-8 h-8"
-                            >
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setSelectedDocument(item);
-                                setIsDocumentDialogOpen(true);
-                              }}
-                            >
-                              <Pencil className="w-4 h-4 ml-2" />
-                              تعديل المستند
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => handleResyncDocument(item.id)}
-                            >
-                              <RefreshCcw className="w-4 h-4 ml-2" />
-                              إعادة المزامنة
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() =>
-                                completeSync(
-                                  item.id,
-                                  item.chunksCount > 0 ? item.chunksCount : 24,
-                                )
-                              }
-                            >
-                              <CheckCircle2 className="w-4 h-4 ml-2" />
-                              محاكاة نجاح المزامنة
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() =>
-                                failSync(
-                                  item.id,
-                                  "فشل أثناء معالجة المستند أو إنشاء الـ embeddings.",
-                                )
-                              }
-                            >
-                              <XCircle className="w-4 h-4 ml-2" />
-                              محاكاة فشل المزامنة
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteDocument(item.id)}
-                              className="text-red-600 focus:text-red-600"
-                            >
-                              <Trash2 className="w-4 h-4 ml-2" />
-                              حذف المستند
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableWrapper>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteSelected}
+              disabled={selectedIds.length === 0 || isBulkDeleting}
+            >
+              {isBulkDeleting ? "جارٍ الحذف..." : "حذف المحدد"}
+            </Button>
+          </div>
         </div>
 
-        <KnowledgeDocumentDialog
-          open={isDocumentDialogOpen}
-          onOpenChange={(open) => {
-            setIsDocumentDialogOpen(open);
-
-            if (!open) {
-              setSelectedDocument(null);
-            }
-          }}
-          mode="edit"
-          initialData={selectedDocument}
-        />
-      </>
-    );
-  }
-
-  // =========================
-  // Categories
-  // =========================
-  if (view === "categories") {
-    if (items.length === 0) {
-      return (
-        <>
-          <EmptyState
-            icon={FolderTree}
-            title="لا توجد تصنيفات"
-            description="أضف تصنيفات لتنظيم مستندات قاعدة المعرفة وتحسين الفلترة والاسترجاع."
-          />
-
-          <KnowledgeCategoryDialog
-            open={isCategoryDialogOpen}
-            onOpenChange={(open) => {
-              setIsCategoryDialogOpen(open);
-
-              if (!open) {
-                setSelectedCategory(null);
-              }
-            }}
-            mode="edit"
-            initialData={selectedCategory}
-          />
-
-          <DeleteKnowledgeCategoryDialog
-            open={isDeleteCategoryDialogOpen}
-            onOpenChange={(open) => {
-              setIsDeleteCategoryDialogOpen(open);
-
-              if (!open) {
-                setSelectedCategory(null);
-              }
-            }}
-            category={selectedCategory}
-          />
-        </>
-      );
-    }
-
-    return (
-      <>
         <TableWrapper>
-          <table className="w-full min-w-[950px] text-sm">
+          <table className="w-full min-w-[1180px] text-sm">
             <thead className="bg-muted/40">
               <tr className="border-b">
+                <th className="w-12 px-4 py-3 text-right">
+                  <Checkbox
+                    checked={allSelected}
+                    onCheckedChange={(checked) =>
+                      toggleSelectAll(Boolean(checked))
+                    }
+                    aria-label="تحديد الكل"
+                  />
+                </th>
                 <th className="px-4 py-3 font-medium text-right">#</th>
-                <th className="px-4 py-3 font-medium text-right">
-                  اسم التصنيف
-                </th>
-                <th className="px-4 py-3 font-medium text-right">الوصف</th>
-                <th className="px-4 py-3 font-medium text-right">
-                  عدد المستندات
-                </th>
-                <th className="px-4 py-3 font-medium text-right">المتزامنة</th>
+                <th className="px-4 py-3 font-medium text-right">العنوان</th>
+                <th className="px-4 py-3 font-medium text-right">التصنيف</th>
+                <th className="px-4 py-3 font-medium text-right">المصدر</th>
                 <th className="px-4 py-3 font-medium text-right">الحالة</th>
+                <th className="px-4 py-3 font-medium text-right">آخر تحديث</th>
+                <th className="px-4 py-3 font-medium text-right">Chunks</th>
                 <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
               </tr>
             </thead>
 
             <tbody>
-              {items.map((item, index) => (
-                <tr key={item.id} className="border-b last:border-b-0">
-                  <td className="px-4 py-3 font-medium">{index + 1}</td>
+              {items.map((item, index) => {
+                const category = categoryMap[item.categoryId];
 
-                  <td className="px-4 py-3">
-                    <div className="space-y-0.5">
-                      <div className="font-medium">{item.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.slug}
+                return (
+                  <tr key={item.id} className="border-b last:border-b-0">
+                    <td className="px-4 py-3">
+                      <Checkbox
+                        checked={selectedIds.includes(item.id)}
+                        onCheckedChange={(checked) =>
+                          toggleRowSelection(item.id, Boolean(checked))
+                        }
+                        aria-label={`تحديد ${item.title}`}
+                      />
+                    </td>
+
+                    <td className="px-4 py-3 font-medium">{index + 1}</td>
+
+                    <td className="px-4 py-3">
+                      <div className="space-y-0.5">
+                        <div className="font-medium">{item.title}</div>
+                        <div className="text-xs uppercase text-muted-foreground">
+                          {item.fileType}
+                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {item.description || "—"}
-                  </td>
+                    <td className="px-4 py-3">{category?.name || "غير مصنف"}</td>
+                    <td className="px-4 py-3">الرفع اليدوي</td>
 
-                  <td className="px-4 py-3 font-medium">
-                    {item.documentsCount}
-                  </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge
+                        label={getDocumentStatusLabel(item.status)}
+                        className={getDocumentStatusClass(item.status)}
+                      />
+                    </td>
 
-                  <td className="px-4 py-3 font-medium">
-                    {item.syncedDocumentsCount}
-                  </td>
+                    <td className="px-4 py-3">{formatDate(item.updatedAt)}</td>
+                    <td className="px-4 py-3 font-medium">{item.chunksCount}</td>
 
-                  <td className="px-4 py-3">
-                    <StatusBadge
-                      label={getCategoryStatusLabel(item.isActive)}
-                      className={getCategoryStatusClass(item.isActive)}
-                    />
-                  </td>
+                    <td className="px-4 py-3">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="w-8 h-8">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
 
-                  <td className="px-4 py-3">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="w-8 h-8">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            disabled={documentActionLoadingId === item.id}
+                            onClick={() => handleResyncDocument(item.id)}
+                          >
+                            <RefreshCcw className="w-4 h-4 ml-2" />
+                            إعادة المزامنة
+                          </DropdownMenuItem>
 
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          disabled={isCategoryStatusUpdating === item.id}
-                          onClick={() => handleToggleCategoryStatus(item.id)}
-                        >
-                          <Activity className="w-4 h-4 ml-2" />
-                          {isCategoryStatusUpdating === item.id
-                            ? "جارٍ التحديث..."
-                            : item.isActive
-                              ? "إخفاء التصنيف"
-                              : "تفعيل التصنيف"}
-                        </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              completeSync(
+                                item.id,
+                                item.chunksCount > 0 ? item.chunksCount : 24,
+                              )
+                            }
+                          >
+                            <CheckCircle2 className="w-4 h-4 ml-2" />
+                            محاكاة نجاح
+                          </DropdownMenuItem>
 
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setSelectedCategory(item);
-                            setIsCategoryDialogOpen(true);
-                          }}
-                        >
-                          <FolderTree className="w-4 h-4 ml-2" />
-                          تعديل التصنيف
-                        </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              failSync(
+                                item.id,
+                                "فشل أثناء معالجة المستند.",
+                              )
+                            }
+                          >
+                            <XCircle className="w-4 h-4 ml-2" />
+                            محاكاة فشل
+                          </DropdownMenuItem>
 
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setSelectedCategory(item);
-                            setIsDeleteCategoryDialogOpen(true);
-                          }}
-                          className="text-red-600 focus:text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4 ml-2" />
-                          حذف التصنيف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
-                </tr>
-              ))}
+                          <DropdownMenuItem
+                            disabled={documentActionLoadingId === item.id}
+                            onClick={() => handleDeleteDocument(item.id)}
+                            className="text-red-600 focus:text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4 ml-2" />
+                            حذف المستند
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </TableWrapper>
-
-        <KnowledgeCategoryDialog
-          open={isCategoryDialogOpen}
-          onOpenChange={(open) => {
-            setIsCategoryDialogOpen(open);
-
-            if (!open) {
-              setSelectedCategory(null);
-            }
-          }}
-          mode="edit"
-          initialData={selectedCategory}
-        />
-
-        <DeleteKnowledgeCategoryDialog
-          open={isDeleteCategoryDialogOpen}
-          onOpenChange={(open) => {
-            setIsDeleteCategoryDialogOpen(open);
-
-            if (!open) {
-              setSelectedCategory(null);
-            }
-          }}
-          category={selectedCategory}
-        />
-      </>
+      </div>
     );
   }
 
-  // =========================
-  // Data Sources
-  // =========================
+  if (view === "categories") {
+    if (items.length === 0) {
+      return (
+        <EmptyState
+          icon={FolderTree}
+          title="لا توجد تصنيفات"
+          description="لا توجد بيانات حالياً."
+        />
+      );
+    }
+
+    return (
+      <TableWrapper>
+        <table className="w-full min-w-[950px] text-sm">
+          <thead className="bg-muted/40">
+            <tr className="border-b">
+              <th className="px-4 py-3 font-medium text-right">#</th>
+              <th className="px-4 py-3 font-medium text-right">اسم التصنيف</th>
+              <th className="px-4 py-3 font-medium text-right">الوصف</th>
+              <th className="px-4 py-3 font-medium text-right">عدد المستندات</th>
+              <th className="px-4 py-3 font-medium text-right">المتزامنة</th>
+              <th className="px-4 py-3 font-medium text-right">الحالة</th>
+              <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {items.map((item, index) => (
+              <tr key={item.id} className="border-b last:border-b-0">
+                <td className="px-4 py-3 font-medium">{index + 1}</td>
+
+                <td className="px-4 py-3">
+                  <div className="space-y-0.5">
+                    <div className="font-medium">{item.name}</div>
+                    <div className="text-xs text-muted-foreground">{item.slug}</div>
+                  </div>
+                </td>
+
+                <td className="px-4 py-3 text-muted-foreground">
+                  {item.description || "—"}
+                </td>
+
+                <td className="px-4 py-3 font-medium">{item.documentsCount}</td>
+                <td className="px-4 py-3 font-medium">
+                  {item.syncedDocumentsCount}
+                </td>
+
+                <td className="px-4 py-3">
+                  <StatusBadge
+                    label={getCategoryStatusLabel(item.isActive)}
+                    className={getCategoryStatusClass(item.isActive)}
+                  />
+                </td>
+
+                <td className="px-4 py-3">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="w-8 h-8">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        disabled={isCategoryStatusUpdating === item.id}
+                        onClick={() => handleToggleCategoryStatus(item.id)}
+                      >
+                        <Activity className="w-4 h-4 ml-2" />
+                        {isCategoryStatusUpdating === item.id
+                          ? "جارٍ التحديث..."
+                          : item.isActive
+                            ? "إخفاء التصنيف"
+                            : "تفعيل التصنيف"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableWrapper>
+    );
+  }
+
   if (view === "data_sources") {
     if (items.length === 0) {
       return (
         <EmptyState
           icon={Link2}
           title="لا توجد مصادر بيانات"
-          description="مصادر البيانات تحدد من أين تأتي الملفات التي يتم إدخالها إلى قاعدة المعرفة."
+          description="لا توجد بيانات حالياً."
         />
       );
     }
@@ -682,9 +518,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">اسم المصدر</th>
               <th className="px-4 py-3 font-medium text-right">النوع</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
-              <th className="px-4 py-3 font-medium text-right">
-                عدد المستندات
-              </th>
+              <th className="px-4 py-3 font-medium text-right">عدد المستندات</th>
               <th className="px-4 py-3 font-medium text-right">المتزامنة</th>
               <th className="px-4 py-3 font-medium text-right">آخر مزامنة</th>
               <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
@@ -695,9 +529,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
             {items.map((item, index) => (
               <tr key={item.id} className="border-b last:border-b-0">
                 <td className="px-4 py-3 font-medium">{index + 1}</td>
-
                 <td className="px-4 py-3 font-medium">{item.name}</td>
-
                 <td className="px-4 py-3 uppercase">{item.sourceType}</td>
 
                 <td className="px-4 py-3">
@@ -708,11 +540,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 </td>
 
                 <td className="px-4 py-3 font-medium">{item.documentsCount}</td>
-
                 <td className="px-4 py-3 font-medium">
                   {item.syncedDocumentsCount}
                 </td>
-
                 <td className="px-4 py-3">{formatDate(item.lastSyncAt)}</td>
 
                 <td className="px-4 py-3">
@@ -725,9 +555,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
 
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
-                        onClick={() =>
-                          updateDataSourceStatus(item.id, "connected")
-                        }
+                        onClick={() => updateDataSourceStatus(item.id, "connected")}
                       >
                         <Link2 className="w-4 h-4 ml-2" />
                         تعيين كمتصل
@@ -752,16 +580,13 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
     );
   }
 
-  // =========================
-  // Sync Logs
-  // =========================
   if (view === "sync_logs") {
     if (items.length === 0) {
       return (
         <EmptyState
           icon={RefreshCcw}
           title="لا توجد عمليات مزامنة"
-          description="سيظهر هنا سجل عمليات الإدخال والمعالجة وإعادة المزامنة الخاصة بالمستندات."
+          description="لا توجد بيانات حالياً."
         />
       );
     }
@@ -776,9 +601,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">التصنيف</th>
               <th className="px-4 py-3 font-medium text-right">نوع العملية</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
-              <th className="px-4 py-3 font-medium text-right">
-                Chunks الناتجة
-              </th>
+              <th className="px-4 py-3 font-medium text-right">Chunks الناتجة</th>
               <th className="px-4 py-3 font-medium text-right">وقت البدء</th>
               <th className="px-4 py-3 font-medium text-right">وقت الانتهاء</th>
               <th className="px-4 py-3 font-medium text-right">ملاحظات</th>
@@ -802,9 +625,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 <td className="px-4 py-3">{item.categoryName}</td>
 
                 <td className="px-4 py-3">
-                  {item.operationType === "re_sync"
-                    ? "إعادة مزامنة"
-                    : "مزامنة أولية"}
+                  {item.operationType === "re_sync" ? "إعادة مزامنة" : "مزامنة أولية"}
                 </td>
 
                 <td className="px-4 py-3">
@@ -815,9 +636,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 </td>
 
                 <td className="px-4 py-3 font-medium">{item.chunksCreated}</td>
-
                 <td className="px-4 py-3">{formatDate(item.startedAt)}</td>
-
                 <td className="px-4 py-3">{formatDate(item.completedAt)}</td>
 
                 <td className="px-4 py-3 text-muted-foreground">

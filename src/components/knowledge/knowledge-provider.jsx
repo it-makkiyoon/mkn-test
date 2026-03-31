@@ -37,7 +37,7 @@ import {
 
 const KnowledgeContext = createContext(null);
 
-export function KnowledgeProvider({ children }) {
+function KnowledgeProvider({ children }) {
   const [knowledgeItems, setKnowledgeItems] = useState(initialKnowledgeItems);
   const [knowledgeCategories, setKnowledgeCategories] = useState([]);
   const [knowledgeDataSources, setKnowledgeDataSources] = useState(
@@ -55,6 +55,7 @@ export function KnowledgeProvider({ children }) {
 
   const [sourcesLoading, setSourcesLoading] = useState(true);
   const [sourcesError, setSourcesError] = useState("");
+
   const [syncLogsLoading, setSyncLogsLoading] = useState(true);
   const [syncLogsError, setSyncLogsError] = useState("");
 
@@ -129,9 +130,6 @@ export function KnowledgeProvider({ children }) {
     loadSyncLogs();
   }, [loadCategories, loadDocuments, loadSources, loadSyncLogs]);
 
-  // =========================
-  // Documents (API)
-  // =========================
   const createDocument = async (payload) => {
     try {
       setDocumentsError("");
@@ -261,9 +259,6 @@ export function KnowledgeProvider({ children }) {
   const completeSync = () => ({ success: true });
   const failSync = () => ({ success: true });
 
-  // =========================
-  // Categories (API)
-  // =========================
   const createCategory = async (payload) => {
     try {
       setCategoriesError("");
@@ -361,9 +356,6 @@ export function KnowledgeProvider({ children }) {
     }
   };
 
-  // =========================
-  // Data Sources (API)
-  // =========================
   const createDataSource = async (payload) => {
     try {
       setSourcesError("");
@@ -462,9 +454,6 @@ export function KnowledgeProvider({ children }) {
     }
   };
 
-  // =========================
-  // Derived helpers
-  // =========================
   const documents = useMemo(
     () => knowledgeItems.filter((item) => item.type === "document"),
     [knowledgeItems],
@@ -564,34 +553,33 @@ export function KnowledgeProvider({ children }) {
   }, [documents, knowledgeCategories, knowledgeDataSources, knowledgeSyncLogs]);
 
   const value = {
-    // Raw state
     knowledgeItems,
     knowledgeCategories,
     knowledgeDataSources,
     knowledgeSyncLogs,
 
-    // Loading / Error
     categoriesLoading,
     categoriesError,
     refetchCategories: loadCategories,
+
     documentsLoading,
     documentsError,
     refetchDocuments: loadDocuments,
+
     sourcesLoading,
     sourcesError,
     refetchSources: loadSources,
+
     syncLogsLoading,
     syncLogsError,
     refetchSyncLogs: loadSyncLogs,
 
-    // Derived
     documents,
     categoriesWithCounts,
     dataSourcesWithCounts,
     syncLogsWithContext,
     stats,
 
-    // Documents actions
     createDocument,
     updateDocument,
     deleteDocument,
@@ -600,13 +588,11 @@ export function KnowledgeProvider({ children }) {
     completeSync,
     failSync,
 
-    // Categories actions
     createCategory,
     updateCategory,
     deleteCategory,
     toggleCategoryStatus,
 
-    // Data sources actions
     createDataSource,
     updateDataSource,
     deleteDataSource,
@@ -629,3 +615,5 @@ export function useKnowledge() {
 
   return context;
 }
+
+export default KnowledgeProvider;

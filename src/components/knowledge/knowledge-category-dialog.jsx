@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-const [isSubmitting, setIsSubmitting] = useState(false);
 import { useKnowledge } from "@/components/knowledge/knowledge-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +31,7 @@ export default function KnowledgeCategoryDialog({
   const { createCategory, updateCategory } = useKnowledge();
 
   const isEditMode = mode === "edit";
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
