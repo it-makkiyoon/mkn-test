@@ -88,6 +88,13 @@ function normalizeDocument(item = {}) {
     return lowerRawFileType || "file";
   })();
 
+  const normalizedChunksCount =
+    item.chunks_count ??
+    item.chunksCount ??
+    item.chunk_count ??
+    item.chunkCount ??
+    (item.status === "synced" ? null : 0);
+
   return {
     id: item.id,
     type: "document",
@@ -98,12 +105,15 @@ function normalizeDocument(item = {}) {
     sourceId: item.source_id ?? item.sourceId ?? "src_upload",
     sourceType: item.source_type ?? item.sourceType ?? "upload",
     status: item.status ?? "draft",
-    chunksCount: item.chunks_count ?? item.chunksCount ?? 0,
+    chunksCount: normalizedChunksCount,
     fileSize: item.file_size ?? item.fileSize ?? 0,
     uploadedBy: item.uploaded_by_name ?? item.uploadedBy ?? "Admin",
     uploadedAt: item.created_at ?? item.uploadedAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
-    lastSyncedAt: item.last_synced_at ?? item.lastSyncedAt ?? null,
+    lastSyncedAt:
+      item.last_synced_at ??
+      item.lastSyncedAt ??
+      (item.status === "synced" ? item.updated_at ?? item.updatedAt ?? null : null),
     storagePath: item.storage_path ?? item.storagePath ?? null,
     errorMessage: item.error_message ?? item.errorMessage ?? null,
   };
@@ -326,16 +336,34 @@ function normalizeSource(item = {}) {
   return {
     id: item.id,
     type: "source",
-    name: item.name ?? "",
-    sourceType: item.type ?? item.sourceType ?? "manual",
-    status: item.status ?? "connected",
+    name: item.name ?? item.title ?? "مصدر بدون اسم",
+    sourceType:
+      item.type ??
+      item.source_type ??
+      item.sourceType ??
+      "manual",
+    status:
+      item.status ??
+      item.connection_status ??
+      item.connectionStatus ??
+      "connected",
     config: item.config ?? {},
-    lastSyncAt: item.last_sync_at ?? item.lastSyncAt ?? null,
+    lastSyncAt:
+      item.last_sync_at ??
+      item.lastSyncedAt ??
+      item.lastSyncAt ??
+      null,
     createdAt: item.created_at ?? item.createdAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
-    documentsCount: item.documents_count ?? item.documentsCount ?? 0,
+    documentsCount:
+      item.documents_count ??
+      item.documentsCount ??
+      item.knowledge_documents_count ??
+      0,
     syncedDocumentsCount:
-      item.synced_documents_count ?? item.syncedDocumentsCount ?? 0,
+      item.synced_documents_count ??
+      item.syncedDocumentsCount ??
+      0,
   };
 }
 
@@ -353,9 +381,16 @@ function normalizeSyncLog(item = {}) {
     categoryId: item.category_id ?? item.categoryId ?? null,
     sourceId: item.source_id ?? item.sourceId ?? null,
     status: item.status ?? "pending",
-    operationType: item.operation_type ?? item.operationType ?? "sync",
-    startedAt: item.started_at ?? item.startedAt ?? null,
-    completedAt: item.completed_at ?? item.completedAt ?? null,
+    operationType:
+      item.operation_type ??
+      item.operationType ??
+      item.type ??
+      "sync",
+    startedAt: item.started_at ?? item.startedAt ?? item.created_at ?? null,
+    completedAt:
+      item.completed_at ??
+      item.completedAt ??
+      (item.status === "success" ? item.updated_at ?? item.updatedAt ?? null : null),
     errorMessage: item.error_message ?? item.errorMessage ?? null,
   };
 }

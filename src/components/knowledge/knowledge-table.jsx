@@ -1,5 +1,7 @@
 "use client";
 
+import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-dialog";
+import DeleteKnowledgeCategoryDialog from "@/components/knowledge/delete-knowledge-category-dialog";
 import { useEffect, useMemo, useState } from "react";
 import {
   MoreHorizontal,
@@ -169,6 +171,10 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [documentActionLoadingId, setDocumentActionLoadingId] = useState(null);
 
+    const [isCategoryEditDialogOpen, setIsCategoryEditDialogOpen] = useState(false);
+  const [isCategoryDeleteDialogOpen, setIsCategoryDeleteDialogOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+
   useEffect(() => {
     if (view !== "documents") {
       setSelectedIds([]);
@@ -184,6 +190,16 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
     }
   };
 
+    const handleEditCategory = (category) => {
+    setSelectedCategory(category);
+    setIsCategoryEditDialogOpen(true);
+  };
+
+  const handleDeleteCategory = (category) => {
+    setSelectedCategory(category);
+    setIsCategoryDeleteDialogOpen(true);
+  };
+  
   const categoryMap = useMemo(() => {
     return Object.fromEntries(
       categoriesWithCounts.map((item) => [item.id, item]),
@@ -261,7 +277,8 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 border shadow-sm rounded-2xl bg-card">
           <div className="text-sm text-muted-foreground">
-            عرض <span className="font-medium text-foreground">{items.length}</span>{" "}
+            عرض{" "}
+            <span className="font-medium text-foreground">{items.length}</span>{" "}
             مستند
             {selectedIds.length > 0 ? (
               <>
@@ -338,7 +355,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3">{category?.name || "غير مصنف"}</td>
+                    <td className="px-4 py-3">
+                      {category?.name || "غير مصنف"}
+                    </td>
                     <td className="px-4 py-3">الرفع اليدوي</td>
 
                     <td className="px-4 py-3">
@@ -349,12 +368,17 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                     </td>
 
                     <td className="px-4 py-3">{formatDate(item.updatedAt)}</td>
-                    <td className="px-4 py-3 font-medium">{item.chunksCount}</td>
-
+                    <td className="px-4 py-3 font-medium">
+                      {item.chunksCount ?? "—"}
+                    </td>
                     <td className="px-4 py-3">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="w-8 h-8">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="w-8 h-8"
+                          >
                             <MoreHorizontal className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -382,10 +406,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
 
                           <DropdownMenuItem
                             onClick={() =>
-                              failSync(
-                                item.id,
-                                "فشل أثناء معالجة المستند.",
-                              )
+                              failSync(item.id, "فشل أثناء معالجة المستند.")
                             }
                           >
                             <XCircle className="w-4 h-4 ml-2" />
@@ -425,6 +446,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
     }
 
     return (
+      <>
       <TableWrapper>
         <table className="w-full min-w-[950px] text-sm">
           <thead className="bg-muted/40">
@@ -432,7 +454,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">#</th>
               <th className="px-4 py-3 font-medium text-right">اسم التصنيف</th>
               <th className="px-4 py-3 font-medium text-right">الوصف</th>
-              <th className="px-4 py-3 font-medium text-right">عدد المستندات</th>
+              <th className="px-4 py-3 font-medium text-right">
+                عدد المستندات
+              </th>
               <th className="px-4 py-3 font-medium text-right">المتزامنة</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
               <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
@@ -447,7 +471,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 <td className="px-4 py-3">
                   <div className="space-y-0.5">
                     <div className="font-medium">{item.name}</div>
-                    <div className="text-xs text-muted-foreground">{item.slug}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {item.slug}
+                    </div>
                   </div>
                 </td>
 
@@ -477,6 +503,13 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
 
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
+                        onClick={() => handleEditCategory(item)}
+                      >
+                        <FileText className="w-4 h-4 ml-2" />
+                        تعديل التصنيف
+                      </DropdownMenuItem>
+
+                      <DropdownMenuItem
                         disabled={isCategoryStatusUpdating === item.id}
                         onClick={() => handleToggleCategoryStatus(item.id)}
                       >
@@ -487,6 +520,14 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                             ? "إخفاء التصنيف"
                             : "تفعيل التصنيف"}
                       </DropdownMenuItem>
+
+                      <DropdownMenuItem
+                        onClick={() => handleDeleteCategory(item)}
+                        className="text-red-600 focus:text-red-600"
+                      >
+                        <Trash2 className="w-4 h-4 ml-2" />
+                        حذف التصنيف
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -494,7 +535,31 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
             ))}
           </tbody>
         </table>
-      </TableWrapper>
+              </TableWrapper>
+
+        <KnowledgeCategoryDialog
+          open={isCategoryEditDialogOpen}
+          onOpenChange={(open) => {
+            setIsCategoryEditDialogOpen(open);
+            if (!open) {
+              setSelectedCategory(null);
+            }
+          }}
+          mode="edit"
+          initialData={selectedCategory}
+        />
+
+        <DeleteKnowledgeCategoryDialog
+          open={isCategoryDeleteDialogOpen}
+          onOpenChange={(open) => {
+            setIsCategoryDeleteDialogOpen(open);
+            if (!open) {
+              setSelectedCategory(null);
+            }
+          }}
+          category={selectedCategory}
+        />
+      </>
     );
   }
 
@@ -518,7 +583,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">اسم المصدر</th>
               <th className="px-4 py-3 font-medium text-right">النوع</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
-              <th className="px-4 py-3 font-medium text-right">عدد المستندات</th>
+              <th className="px-4 py-3 font-medium text-right">
+                عدد المستندات
+              </th>
               <th className="px-4 py-3 font-medium text-right">المتزامنة</th>
               <th className="px-4 py-3 font-medium text-right">آخر مزامنة</th>
               <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
@@ -555,7 +622,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
 
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
-                        onClick={() => updateDataSourceStatus(item.id, "connected")}
+                        onClick={() =>
+                          updateDataSourceStatus(item.id, "connected")
+                        }
                       >
                         <Link2 className="w-4 h-4 ml-2" />
                         تعيين كمتصل
@@ -601,7 +670,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">التصنيف</th>
               <th className="px-4 py-3 font-medium text-right">نوع العملية</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
-              <th className="px-4 py-3 font-medium text-right">Chunks الناتجة</th>
+              <th className="px-4 py-3 font-medium text-right">
+                Chunks الناتجة
+              </th>
               <th className="px-4 py-3 font-medium text-right">وقت البدء</th>
               <th className="px-4 py-3 font-medium text-right">وقت الانتهاء</th>
               <th className="px-4 py-3 font-medium text-right">ملاحظات</th>
@@ -625,7 +696,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 <td className="px-4 py-3">{item.categoryName}</td>
 
                 <td className="px-4 py-3">
-                  {item.operationType === "re_sync" ? "إعادة مزامنة" : "مزامنة أولية"}
+                  {item.operationType === "re_sync"
+                    ? "إعادة مزامنة"
+                    : "مزامنة أولية"}
                 </td>
 
                 <td className="px-4 py-3">
