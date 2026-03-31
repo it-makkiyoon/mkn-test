@@ -52,12 +52,48 @@ function normalizeCategoryList(payload) {
 }
 
 function normalizeDocument(item = {}) {
+  const rawFileName = item.file_name ?? item.fileName ?? "";
+  const rawFileType =
+    item.file_type ?? item.fileType ?? item.mime_type ?? item.mimeType ?? "";
+
+  const normalizedFileType = (() => {
+    const lowerRawFileType = String(rawFileType).toLowerCase();
+    const lowerFileName = String(rawFileName).toLowerCase();
+
+    if (
+      lowerRawFileType.includes(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ) ||
+      lowerFileName.endsWith(".docx")
+    ) {
+      return "docx";
+    }
+
+    if (lowerRawFileType === "text/plain" || lowerFileName.endsWith(".txt")) {
+      return "txt";
+    }
+
+    if (lowerRawFileType === "application/pdf" || lowerFileName.endsWith(".pdf")) {
+      return "pdf";
+    }
+
+    if (lowerRawFileType === "application/msword" || lowerFileName.endsWith(".doc")) {
+      return "doc";
+    }
+
+    if (lowerRawFileType.includes("/") && !lowerRawFileType.includes(".")) {
+      return lowerRawFileType.split("/").pop() || "file";
+    }
+
+    return lowerRawFileType || "file";
+  })();
+
   return {
     id: item.id,
     type: "document",
     title: item.title ?? item.name ?? "",
-    fileName: item.file_name ?? item.fileName ?? "",
-    fileType: item.file_type ?? item.fileType ?? "txt",
+    fileName: rawFileName,
+    fileType: normalizedFileType,
     categoryId: item.category_id ?? item.categoryId ?? "",
     sourceId: item.source_id ?? item.sourceId ?? "src_upload",
     sourceType: item.source_type ?? item.sourceType ?? "upload",

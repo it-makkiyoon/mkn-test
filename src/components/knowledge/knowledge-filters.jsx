@@ -27,29 +27,29 @@ export default function KnowledgeFilters({
   const titleMap = {
     documents: "بحث وفلترة",
     categories: "بحث في التصنيفات",
-    data_sources: "بحث في مصادر البيانات",
-    sync_logs: "بحث في سجل المزامنة",
+    "data-sources": "بحث في مصادر البيانات",
+    "sync-status": "بحث في سجل المزامنة",
   };
 
   const descriptionMap = {
     documents: `عرض قسم المستندات • إجمالي النتائج: ${resultsCount}`,
     categories: `عرض قسم التصنيفات • إجمالي النتائج: ${resultsCount}`,
-    data_sources: `عرض قسم مصادر البيانات • إجمالي النتائج: ${resultsCount}`,
-    sync_logs: `عرض قسم حالة المزامنة • إجمالي النتائج: ${resultsCount}`,
+    "data-sources": `عرض قسم مصادر البيانات • إجمالي النتائج: ${resultsCount}`,
+    "sync-status": `عرض قسم حالة المزامنة • إجمالي النتائج: ${resultsCount}`,
   };
 
   const placeholderMap = {
     documents: "ابحث بالعنوان أو اسم الملف أو التصنيف...",
     categories: "ابحث باسم التصنيف أو الوصف...",
-    data_sources: "ابحث باسم المصدر أو نوع المصدر...",
-    sync_logs: "ابحث باسم المستند أو نوع العملية أو الحالة...",
+    "data-sources": "ابحث باسم المصدر أو نوع المصدر...",
+    "sync-status": "ابحث باسم المستند أو نوع العملية أو الحالة...",
   };
 
   const showAdvancedDocumentFilters = view === "documents";
 
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div className="p-5 border shadow-sm rounded-2xl bg-card">
+      <div className="flex flex-col gap-3 mb-4 md:flex-row md:items-start md:justify-between">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">{titleMap[view]}</h2>
           <p className="text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export default function KnowledgeFilters({
       <div className="grid gap-3 md:grid-cols-3">
         <div className={showAdvancedDocumentFilters ? "md:col-span-1" : "md:col-span-3"}>
           <div className="relative w-full">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none right-3 top-1/2 text-muted-foreground" />
             <Input
               type="text"
               dir="rtl"

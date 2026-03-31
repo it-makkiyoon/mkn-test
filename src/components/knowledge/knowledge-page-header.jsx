@@ -25,8 +25,8 @@ export default function KnowledgePageHeader({
       onClick: () => setIsCategoryDialogOpen(true),
       disabled: false,
     },
-    data_sources: null,
-    sync_logs: null,
+    "data-sources": null,
+    "sync-status": null,
   };
 
   const action = actionMap[filter];
@@ -36,7 +36,9 @@ export default function KnowledgePageHeader({
       <div className="flex flex-col gap-4 p-6 border shadow-sm rounded-3xl bg-card lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-sm leading-7 text-muted-foreground">{description}</p>
+          <p className="text-sm leading-7 text-muted-foreground">
+            {description}
+          </p>
         </div>
 
         {action ? (

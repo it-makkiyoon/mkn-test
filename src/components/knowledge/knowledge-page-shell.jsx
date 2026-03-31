@@ -68,7 +68,7 @@ export default function KnowledgePageShell({
       });
     }
 
-    if (filter === "data_sources") {
+    if (filter === "data-sources") {
       items = dataSourcesWithCounts.filter((item) => {
         if (!normalizedSearch) return true;
 
@@ -80,7 +80,7 @@ export default function KnowledgePageShell({
       });
     }
 
-    if (filter === "sync_logs") {
+    if (filter === "sync-status") {
       items = syncLogsWithContext.filter((item) => {
         if (!normalizedSearch) return true;
 
