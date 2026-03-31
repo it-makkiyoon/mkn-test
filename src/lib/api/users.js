@@ -2,22 +2,36 @@ import { apiClient } from "./client";
 import { API_ENDPOINTS } from "./endpoints";
 
 export async function fetchUsers(params = {}) {
-  const searchParams = new URLSearchParams();
-
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      searchParams.append(key, String(value));
-    }
+  return apiClient.get(API_ENDPOINTS.users.index, {
+    params,
   });
-
-  const query = searchParams.toString();
-  const url = query
-    ? `${API_ENDPOINTS.users.index}?${query}`
-    : API_ENDPOINTS.users.index;
-
-  return apiClient.get(url);
 }
 
 export async function fetchUser(id) {
   return apiClient.get(API_ENDPOINTS.users.show(id));
+}
+
+export async function createUser(payload) {
+  return apiClient.post(API_ENDPOINTS.users.store, payload);
+}
+
+export async function updateUserRequest(id, payload) {
+  return apiClient.put(API_ENDPOINTS.users.update(id), payload);
+}
+
+export async function deleteUserRequest(id) {
+  return apiClient.delete(API_ENDPOINTS.users.delete(id));
+}
+
+export async function bulkDeleteUsersRequest(ids) {
+  return apiClient.post(API_ENDPOINTS.users.bulkDelete, {
+    ids,
+  });
+}
+
+export async function bulkUpdateUsersStatusRequest(ids, status) {
+  return apiClient.post(API_ENDPOINTS.users.bulkStatus, {
+    ids,
+    status,
+  });
 }

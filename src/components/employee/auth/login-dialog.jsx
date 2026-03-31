@@ -6,6 +6,8 @@ import { Mail, ShieldCheck, Building2, AlertCircle, User, ShieldUser } from "luc
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { useAuth } from "@/contexts/auth-context";
+
 import {
   Dialog,
   DialogTrigger,
@@ -25,14 +27,11 @@ import {
 } from "@/components/ui/select";
 
 const DOMAIN_OPTIONS = ["@makkiyoon.com", "@almuhtarif.com"];
-
-const VALID_USERS = {
-  "a.qorban@makkiyoon.com": "4444",
-  "h.sulaiman@almuhtarif.com": "5555",
-};
+ 
 
 export default function LoginDialog({ onLoginSuccess }) {
   const [open, setOpen] = useState(false);
+  const { requestOtp, verifyOtp, isLoading } = useAuth();
 
   const [step, setStep] = useState("email");
   const [username, setUsername] = useState("");
@@ -64,22 +63,24 @@ export default function LoginDialog({ onLoginSuccess }) {
     }
   };
 
-  const handleContinue = () => {
-    setEmailError("");
-    setOtpError("");
+const handleContinue = async () => {
+  setEmailError("");
+  setOtpError("");
 
-    if (!username.trim()) {
-      setEmailError("يرجى إدخال اسم المستخدم.");
-      return;
-    }
+  if (!username.trim()) {
+    setEmailError("يرجى إدخال اسم المستخدم.");
+    return;
+  }
 
-    if (!VALID_USERS[fullEmail]) {
-      setEmailError("البريد الإلكتروني غير مسجل في النظام.");
-      return;
-    }
-
+  try {
+    await requestOtp({ email: fullEmail });
     setStep("otp");
-  };
+  } catch (err) {
+    setEmailError(
+      err?.payload?.message || err?.message || "تعذر إرسال رمز التحقق."
+    );
+  }
+};
 
   const handleOtpChange = (index, value) => {
     if (!/^\d?$/.test(value)) return;
@@ -102,22 +103,18 @@ export default function LoginDialog({ onLoginSuccess }) {
     }
   };
 
-  const handleVerify = () => {
-    setOtpError("");
+const handleVerify = async () => {
+  setOtpError("");
 
-    const enteredOtp = otpDigits.join("");
+  const enteredOtp = otpDigits.join("");
 
-    if (enteredOtp.length < 4) {
-      setOtpError("يرجى إدخال رمز التحقق كاملًا.");
-      return;
-    }
+  if (enteredOtp.length < 4) {
+    setOtpError("يرجى إدخال رمز التحقق كاملًا.");
+    return;
+  }
 
-    const expectedOtp = VALID_USERS[fullEmail];
-
-    if (expectedOtp !== enteredOtp) {
-      setOtpError("رمز التحقق غير صحيح.");
-      return;
-    }
+  try {
+    await verifyOtp({ email: fullEmail, otp: enteredOtp });
 
     const displayName = username;
 
@@ -129,7 +126,12 @@ export default function LoginDialog({ onLoginSuccess }) {
 
     setOpen(false);
     resetState();
-  };
+  } catch (err) {
+    setOtpError(
+      err?.payload?.message || err?.message || "رمز التحقق غير صحيح."
+    );
+  }
+};
 
   const handleBack = () => {
     setStep("email");
@@ -146,19 +148,19 @@ export default function LoginDialog({ onLoginSuccess }) {
       </DialogTrigger>
 
       <DialogContent
-        className="overflow-hidden rounded-3xl p-0 sm:max-w-lg"
+        className="p-0 overflow-hidden rounded-3xl sm:max-w-lg"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {/* Header */}
-        <div className="  border-b bg-muted/30 px-6 py-5">
+        <div className="px-6 py-5 border-b bg-muted/30">
           <DialogHeader className="text-right">
-            <div className="mb-3 flex flex-col items-center justify-center gap-3">
-              <div className="flex h-17 w-17 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="flex flex-col items-center justify-center gap-3 mb-3">
+              <div className="flex items-center justify-center h-17 w-17 rounded-2xl bg-primary/10 text-primary">
                 {step === "email" ? (
                   <ShieldUser className="h-13 w-13" strokeWidth={0.5} />
                  ) : (
-                  <ShieldCheck className="h-12 w-12" strokeWidth={0.5} />
+                  <ShieldCheck className="w-12 h-12" strokeWidth={0.5} />
                 )}
               </div>
 
@@ -166,7 +168,7 @@ export default function LoginDialog({ onLoginSuccess }) {
                   {step === "email" ? "تسجيل الدخول" : "التحقق من الرمز"}
                 </DialogTitle>
 
-                <DialogDescription className=" text-sm font-normal">
+                <DialogDescription className="text-sm font-normal ">
                   {step === "email"
                     ? "أدخل اسم المستخدم ثم اختر الدومين لإكمال البريد الإلكتروني"
                     : "أدخل رمز التحقق المكوّن من 4 أرقام"}
@@ -178,17 +180,17 @@ export default function LoginDialog({ onLoginSuccess }) {
         {/* Step: Email */}
         {step === "email" ? (
           <>
-            <div className="space-y-5 px-6 py-6">
+            <div className="px-6 py-6 space-y-5">
               <div className="space-y-2">
-                <label className="block text-right text-sm font-medium">
+                <label className="block text-sm font-medium text-right">
                   البريد الإلكتروني
                 </label>
 
-                <div className="rounded-2xl border bg-background p-2">
+                <div className="p-2 border rounded-2xl bg-background">
                   <div className="flex flex-col gap-2 sm:flex-row-reverse">
                     {/* Username */}
                     <div className="relative flex-1">
-                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Mail className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-muted-foreground" />
                       <Input
                         type="text"
                         dir="ltr"
@@ -198,7 +200,7 @@ export default function LoginDialog({ onLoginSuccess }) {
                           setEmailError("");
                         }}
                         placeholder="info"
-                        className="h-12 pl-10 rounded-xl border-0 bg-muted/40 pr-10 shadow-none focus-visible:ring-1"
+                        className="h-12 pl-10 pr-10 border-0 shadow-none rounded-xl bg-muted/40 focus-visible:ring-1"
                       />
                     </div>
 
@@ -215,12 +217,12 @@ export default function LoginDialog({ onLoginSuccess }) {
                           <SelectValue />
                         </SelectTrigger>
 
-                        <SelectContent className="rounded-2xl p-2">
+                        <SelectContent className="p-2 rounded-2xl">
                           {DOMAIN_OPTIONS.map((item) => (
                             <SelectItem
                               key={item}
                               value={item}
-                              className="cursor-pointer rounded-xl text-right"
+                              className="text-right cursor-pointer rounded-xl"
                             >
                               <span
                                 dir="ltr"
@@ -237,37 +239,38 @@ export default function LoginDialog({ onLoginSuccess }) {
                 </div>
 
                 {/* Preview */}
-                <div className="flex items-center justify-center rounded-xl bg-muted/40 px-3 pt-5 text-2xl font-extralight -tracking-tight ">
+                <div className="flex items-center justify-center px-3 pt-5 text-2xl rounded-xl bg-muted/40 font-extralight -tracking-tight ">
                   {" "}
                   <span dir="ltr">{fullEmail}</span>
                 </div>
 
                 {emailError && (
-                  <div dir="rtl" className="flex items-center  gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-                    <AlertCircle className="h-4 w-4 text-center" />
+                  <div dir="rtl" className="flex items-center gap-2 px-3 py-2 text-sm border rounded-xl border-destructive/20 bg-destructive/5 text-destructive">
+                    <AlertCircle className="w-4 h-4 text-center" />
                     <span className="text-center">{emailError}</span>
                   </div>
                 )}
               </div>
             </div>
 
-            <DialogFooter className="border-t px-6 py-4">
-              <Button
-                onClick={handleContinue}
-                className="h-11 w-full cursor-pointer rounded-xl mb-2"
-              >
-                متابعة
-              </Button>
+            <DialogFooter className="px-6 py-4 border-t">
+<Button
+  onClick={handleContinue}
+  disabled={isLoading}
+  className="w-full mb-2 cursor-pointer h-11 rounded-xl"
+>
+  {isLoading ? "جارٍ الإرسال..." : "متابعة"}
+</Button>
             </DialogFooter>
           </>
         ) : (
           <>
             {/* Step: OTP */}
-            <div className="space-y-5 px-6 py-6">
+            <div className="px-6 py-6 space-y-5">
               {/* Email Preview */}
-              <div className="flex items-center justify-center rounded-xl bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-                 <Mail className="h-8 w-8 shrink-0 ml-2" strokeWidth={1.0}  />
-                <span dir="ltr" className=" text-2xl font-extralight">
+              <div className="flex items-center justify-center px-3 py-2 text-sm rounded-xl bg-muted/40 text-muted-foreground">
+                 <Mail className="w-8 h-8 ml-2 shrink-0" strokeWidth={1.0}  />
+                <span dir="ltr" className="text-2xl font-extralight">
                   {fullEmail}
                 </span>
 
@@ -276,7 +279,7 @@ export default function LoginDialog({ onLoginSuccess }) {
 
               {/* OTP */}
               <div className="space-y-2">
-                <label className="block text-center text-sm font-medium mb-5">
+                <label className="block mb-5 text-sm font-medium text-center">
                   رمز التحقق (OTP)
                 </label>
 
@@ -291,33 +294,34 @@ export default function LoginDialog({ onLoginSuccess }) {
                       value={digit}
                       onChange={(e) => handleOtpChange(index, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                      className="h-14 w-14 rounded-2xl text-center text-2xl md:text-3xl font-extralight tracking-widest"
+                      className="text-2xl tracking-widest text-center h-14 w-14 rounded-2xl md:text-3xl font-extralight"
                     />
                   ))}
                 </div>
 
                 {otpError && (
-                  <div className="flex items-center justify-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-                    <AlertCircle className="h-4 w-4 text-center" />
+                  <div className="flex items-center justify-start gap-2 px-3 py-2 text-sm border rounded-xl border-destructive/20 bg-destructive/5 text-destructive">
+                    <AlertCircle className="w-4 h-4 text-center" />
                     <span className="text-center">{otpError}</span>
                   </div>
                 )}
               </div>
             </div>
 
-            <DialogFooter className="flex-row-reverse gap-2 border-t px-6 py-4">
+            <DialogFooter className="flex-row-reverse gap-2 px-6 py-4 border-t">
               
 
-              <Button
-                onClick={handleVerify}
-                className="h-11 flex-1 cursor-pointer rounded-xl mb-2"
-              >
-                دخول
-              </Button>
+<Button
+  onClick={handleVerify}
+  disabled={isLoading}
+  className="flex-1 mb-2 cursor-pointer h-11 rounded-xl"
+>
+  {isLoading ? "جارٍ التحقق..." : "دخول"}
+</Button>
               <Button
                 variant="outline"
                 onClick={handleBack}
-                className="h-11 flex-1 cursor-pointer rounded-xl mb-2"
+                className="flex-1 mb-2 cursor-pointer h-11 rounded-xl"
               >
                 رجوع
               </Button>

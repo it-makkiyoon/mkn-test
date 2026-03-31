@@ -1,3 +1,4 @@
+"use client";
 import {
   Menu,
   Search,
@@ -9,6 +10,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+ import { useAuth } from "@/contexts/auth-context";
 import {
   Sheet,
   SheetContent,
@@ -29,28 +31,55 @@ import {
 
 import SidebarContent from "@/components/layout/sidebar-content";
 import { ModeToggle } from "../mode-toggle";
+import { useRouter } from "next/navigation";
 
 export default function TopNavbar() {
+
+  const { user, logout } = useAuth();
+const router = useRouter();
+
+const displayName = user?.full_name || user?.name || "مستخدم";
+const initials = displayName
+  .split(" ")
+  .map((part) => part[0])
+  .join("")
+  .slice(0, 2)
+  .toUpperCase();
+
+const roleLabelMap = {
+  super_admin: "مدير النظام",
+  admin: "مشرف",
+  employee: "موظف",
+};
+
+const roleLabel = roleLabelMap[user?.role] || "مستخدم";
+
+const handleLogout = async () => {
+  await logout();
+  router.replace("/");
+};
+
+
   return (
-    <header className="flex h-16 items-center justify-between border-b bg-background px-4 md:px-6">
+    <header className="flex items-center justify-between h-16 px-4 border-b bg-background md:px-6">
       {/* Left Side */}
       <div className="flex items-center gap-3">
         {/* Mobile Menu Button */}
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="lg:hidden">
-              <Menu className="h-5 w-5" />
+              <Menu className="w-5 h-5" />
             </Button>
           </SheetTrigger>
 
-          <SheetContent side="right" className="w-72 p-0">
+          <SheetContent side="right" className="p-0 w-72">
             <SidebarContent />
           </SheetContent>
         </Sheet>
 
         {/* Search (Desktop) */}
 <div className="relative hidden md:block">
-  <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+  <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none right-3 top-1/2 text-muted-foreground" />
   <Input
     placeholder="ابحث هنا..."
     className="w-[220px] pr-9 lg:w-[280px]"
@@ -67,39 +96,42 @@ export default function TopNavbar() {
               variant="ghost"
               className="flex items-center gap-2 px-2"
             >
-              <Avatar className="h-8 w-8">
+              <Avatar className="w-8 h-8">
                 <AvatarImage src="" alt="User" />
-                <AvatarFallback>AY</AvatarFallback>
+                <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
 
               <div className="hidden text-right md:block">
-<p className="text-sm font-medium leading-none">أيوب</p>
+<p className="text-sm font-medium leading-none">{displayName}</p>
 <p className="text-xs text-muted-foreground">
-  مدير النظام
+  {roleLabel}
 </p>
               </div>
 
-              <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
+              <ChevronDown className="hidden w-4 h-4 text-muted-foreground md:block" />
             </Button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem className="gap-2">
-              <User className="h-4 w-4" />
+              <User className="w-4 h-4" />
               Profile
             </DropdownMenuItem>
 
             <DropdownMenuItem className="gap-2">
-              <Settings className="h-4 w-4" />
+              <Settings className="w-4 h-4" />
               Settings
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive">
-              <LogOut className="h-4 w-4" />
-              Logout
-            </DropdownMenuItem>
+<DropdownMenuItem
+  onClick={handleLogout}
+  className="gap-2 text-destructive focus:text-destructive"
+>
+  <LogOut className="w-4 h-4" />
+  Logout
+</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

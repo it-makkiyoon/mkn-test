@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import UsersEmptyState from "./users-empty-state";
 import {
   Table,
   TableBody,
@@ -41,62 +42,36 @@ const getRoleVariant = (role) => {
 };
 
 const UsersTable = ({
-  filter = "all",
   title = "جميع المستخدمين",
   description,
-  searchTerm = "",
 }) => {
-  const { users, deleteUsers, updateUsersStatus } = useUsers();
+  const {
+    users,
+    pagination,
+    query,
+    error,
+    isLoading,
+    isSubmitting,
+    setPage,
+    setPerPage,
+    deleteUsers,
+    updateUsersStatus,
+  } = useUsers();
 
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(25);
-
-  const scopedUsers = useMemo(() => {
-    return filter === "admins"
-      ? users.filter((user) => user.role === "مشرف")
-      : filter === "employees"
-      ? users.filter((user) => user.role === "موظف")
-      : users;
-  }, [users, filter]);
-
-  const filteredUsers = useMemo(() => {
-    return scopedUsers.filter((user) => {
-      if (!searchTerm.trim()) return true;
-
-      return (
-        user.name.includes(searchTerm) || user.email.includes(searchTerm)
-      );
-    });
-  }, [scopedUsers, searchTerm]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / rowsPerPage));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedUsers = useMemo(() => {
-    const startIndex = (safeCurrentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-
-    return filteredUsers.slice(startIndex, endIndex);
-  }, [filteredUsers, safeCurrentPage, rowsPerPage]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, filter, rowsPerPage]);
-
   useEffect(() => {
     setSelectedUsers((prev) =>
-      prev.filter((id) => paginatedUsers.some((user) => user.id === id))
+      prev.filter((id) => users.some((user) => user.id === id))
     );
-  }, [paginatedUsers]);
+  }, [users]);
 
   const isAllSelected =
-    paginatedUsers.length > 0 && selectedUsers.length === paginatedUsers.length;
+    users.length > 0 && selectedUsers.length === users.length;
 
   const isPartiallySelected =
-    selectedUsers.length > 0 && selectedUsers.length < paginatedUsers.length;
+    selectedUsers.length > 0 && selectedUsers.length < users.length;
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
@@ -104,7 +79,7 @@ const UsersTable = ({
       return;
     }
 
-    setSelectedUsers(paginatedUsers.map((user) => user.id));
+    setSelectedUsers(users.map((user) => user.id));
   };
 
   const toggleSelectUser = (userId) => {
@@ -115,20 +90,30 @@ const UsersTable = ({
     );
   };
 
-  const handleBulkDelete = () => {
-    deleteUsers(selectedUsers);
-    setSelectedUsers([]);
+  const handleBulkDelete = async () => {
+    const result = await deleteUsers(selectedUsers);
+
+    if (result?.success) {
+      setSelectedUsers([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
-  const handleBulkActivate = () => {
-    updateUsersStatus(selectedUsers, "نشط");
-    setSelectedUsers([]);
-  };
+const handleBulkActivate = async () => {
+  const result = await updateUsersStatus(selectedUsers, "active");
 
-  const handleBulkDeactivate = () => {
-    updateUsersStatus(selectedUsers, "غير نشط");
+  if (result?.success) {
     setSelectedUsers([]);
-  };
+  }
+};
+
+const handleBulkDeactivate = async () => {
+  const result = await updateUsersStatus(selectedUsers, "inactive");
+
+  if (result?.success) {
+    setSelectedUsers([]);
+  }
+};
 
   const clearSelection = () => {
     setSelectedUsers([]);
@@ -138,7 +123,10 @@ const UsersTable = ({
     const pages = [];
     const maxVisible = 5;
 
-    let start = Math.max(1, safeCurrentPage - 2);
+    const currentPage = pagination.current_page || 1;
+    const totalPages = pagination.last_page || 1;
+
+    let start = Math.max(1, currentPage - 2);
     let end = Math.min(totalPages, start + maxVisible - 1);
 
     if (end - start < maxVisible - 1) {
@@ -150,16 +138,22 @@ const UsersTable = ({
     }
 
     return pages;
-  }, [safeCurrentPage, totalPages]);
+  }, [pagination.current_page, pagination.last_page]);
 
   const startResult =
-    filteredUsers.length === 0 ? 0 : (safeCurrentPage - 1) * rowsPerPage + 1;
-  const endResult = Math.min(safeCurrentPage * rowsPerPage, filteredUsers.length);
+    pagination.total === 0
+      ? 0
+      : (pagination.current_page - 1) * pagination.per_page + 1;
+
+  const endResult = Math.min(
+    pagination.current_page * pagination.per_page,
+    pagination.total
+  );
 
   return (
     <>
-      <div className="rounded-2xl border bg-card shadow-sm">
-        <div className="flex flex-col gap-3 border-b px-5 py-4">
+      <div className="border shadow-sm rounded-2xl bg-card">
+        <div className="flex flex-col gap-3 px-5 py-4 border-b">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-lg font-semibold">{title}</h2>
@@ -177,7 +171,7 @@ const UsersTable = ({
 
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="text-sm text-muted-foreground">
-              عرض {startResult} - {endResult} من أصل {filteredUsers.length} نتيجة
+              عرض {startResult} - {endResult} من أصل {pagination.total} نتيجة
             </div>
 
             <div className="flex items-center gap-2">
@@ -186,8 +180,9 @@ const UsersTable = ({
               </label>
 
               <Select
-                value={String(rowsPerPage)}
-                onValueChange={(value) => setRowsPerPage(Number(value))}
+                value={String(query.perPage)}
+                onValueChange={(value) => setPerPage(Number(value))}
+                disabled={isLoading || isSubmitting}
               >
                 <SelectTrigger className="h-9 w-[110px] rounded-lg">
                   <SelectValue placeholder="25" />
@@ -204,12 +199,13 @@ const UsersTable = ({
           </div>
 
           {selectedUsers.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/40 p-3">
+            <div className="flex flex-wrap items-center gap-2 p-3 border rounded-xl bg-muted/40">
               <Button
                 variant="outline"
                 size="sm"
                 className="rounded-lg"
                 onClick={handleBulkActivate}
+                disabled={isSubmitting}
               >
                 تفعيل المحدد
               </Button>
@@ -219,6 +215,7 @@ const UsersTable = ({
                 size="sm"
                 className="rounded-lg"
                 onClick={handleBulkDeactivate}
+                disabled={isSubmitting}
               >
                 تعطيل المحدد
               </Button>
@@ -228,6 +225,7 @@ const UsersTable = ({
                 size="sm"
                 className="rounded-lg"
                 onClick={() => setIsBulkDeleteOpen(true)}
+                disabled={isSubmitting}
               >
                 حذف المحدد
               </Button>
@@ -237,6 +235,7 @@ const UsersTable = ({
                 size="sm"
                 className="rounded-lg"
                 onClick={clearSelection}
+                disabled={isSubmitting}
               >
                 إلغاء التحديد
               </Button>
@@ -259,6 +258,7 @@ const UsersTable = ({
                     }
                     onCheckedChange={toggleSelectAll}
                     aria-label="تحديد جميع المستخدمين"
+                    disabled={isLoading || users.length === 0}
                   />
                 </TableHead>
                 <TableHead className="w-16 text-right">#</TableHead>
@@ -272,11 +272,31 @@ const UsersTable = ({
             </TableHeader>
 
             <TableBody>
-              {paginatedUsers.length > 0 ? (
-                paginatedUsers.map((user, index) => {
+              {isLoading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={8}
+                    className="py-8 text-center text-muted-foreground"
+                  >
+                    جاري تحميل المستخدمين...
+                  </TableCell>
+                </TableRow>
+              ) : error ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={8}
+                    className="py-8 text-center text-destructive"
+                  >
+                    {error}
+                  </TableCell>
+                </TableRow>
+              ) : users.length > 0 ? (
+                users.map((user, index) => {
                   const isSelected = selectedUsers.includes(user.id);
                   const serialNumber =
-                    (safeCurrentPage - 1) * rowsPerPage + index + 1;
+                    (pagination.current_page - 1) * pagination.per_page +
+                    index +
+                    1;
 
                   return (
                     <TableRow
@@ -289,6 +309,7 @@ const UsersTable = ({
                           checked={isSelected}
                           onCheckedChange={() => toggleSelectUser(user.id)}
                           aria-label={`تحديد المستخدم ${user.name}`}
+                          disabled={isSubmitting}
                         />
                       </TableCell>
 
@@ -317,11 +338,12 @@ const UsersTable = ({
                 })
               ) : (
                 <TableRow>
-                  <TableCell
-                    colSpan={8}
-                    className="py-8 text-center text-muted-foreground"
-                  >
-                    لا توجد نتائج مطابقة للبحث
+                  <TableCell colSpan={8} className="p-4">
+                    <UsersEmptyState
+                      title="لا توجد نتائج مطابقة"
+                      description="جرّب تعديل البحث أو الفلاتر الحالية، أو أضف مستخدمًا جديدًا إذا لم يكن هناك مستخدمون بعد."
+                      showAction={false}
+                    />
                   </TableCell>
                 </TableRow>
               )}
@@ -329,14 +351,14 @@ const UsersTable = ({
           </Table>
         </div>
 
-        <div className="flex flex-col gap-4 border-t px-5 py-4 md:flex-row md:items-center md:justify-end">
+        <div className="flex flex-col gap-4 px-5 py-4 border-t md:flex-row md:items-center md:justify-end">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
               className="rounded-lg"
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={safeCurrentPage === 1}
+              onClick={() => setPage(Math.max((pagination.current_page || 1) - 1, 1))}
+              disabled={isLoading || pagination.current_page <= 1}
             >
               السابق
             </Button>
@@ -344,10 +366,11 @@ const UsersTable = ({
             {visiblePages.map((page) => (
               <Button
                 key={page}
-                variant={page === safeCurrentPage ? "default" : "outline"}
+                variant={page === pagination.current_page ? "default" : "outline"}
                 size="sm"
-                className="min-w-9 rounded-lg"
-                onClick={() => setCurrentPage(page)}
+                className="rounded-lg min-w-9"
+                onClick={() => setPage(page)}
+                disabled={isLoading}
               >
                 {page}
               </Button>
@@ -358,9 +381,17 @@ const UsersTable = ({
               size="sm"
               className="rounded-lg"
               onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                setPage(
+                  Math.min(
+                    (pagination.current_page || 1) + 1,
+                    pagination.last_page || 1
+                  )
+                )
               }
-              disabled={safeCurrentPage === totalPages}
+              disabled={
+                isLoading ||
+                (pagination.current_page || 1) >= (pagination.last_page || 1)
+              }
             >
               التالي
             </Button>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useUsers } from "./users-provider";
 import UserFormDialog from "./user-form-dialog";
-import DeleteUserDialog from "./delete-users-dialog";
+import DeleteUsersDialog from "./delete-users-dialog";
 
 const UsersTableRowActions = ({ user }) => {
   const { updateUser, deleteUser } = useUsers();
@@ -18,9 +18,13 @@ const UsersTableRowActions = ({ user }) => {
     });
   };
 
-  const handleDelete = () => {
-    deleteUser(user.id);
-  };
+const handleDelete = async () => {
+  const result = await deleteUser(user.id);
+
+  if (result?.success) {
+    setIsDeleteOpen(false);
+  }
+};
 
   return (
     <>
@@ -52,12 +56,12 @@ const UsersTableRowActions = ({ user }) => {
         onSubmit={handleEdit}
       />
 
-      <DeleteUserDialog
-        open={isDeleteOpen}
-        onOpenChange={setIsDeleteOpen}
-        userName={user.name}
-        onConfirm={handleDelete}
-      />
+<DeleteUsersDialog
+  open={isDeleteOpen}
+  onOpenChange={setIsDeleteOpen}
+  selectedCount={1}
+  onConfirm={handleDelete}
+/>
     </>
   );
 };

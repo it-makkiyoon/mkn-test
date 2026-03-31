@@ -14,10 +14,58 @@ export const API_ENDPOINTS = {
 
   users: {
     index: "/api/v1/users",
-    show: (id) => `/api/v1/users/${id}`,
     store: "/api/v1/users",
+    show: (id) => `/api/v1/users/${id}`,
     update: (id) => `/api/v1/users/${id}`,
-    destroy: (id) => `/api/v1/users/${id}`,
-    bulk: "/api/v1/users/bulk-action",
+    delete: (id) => `/api/v1/users/${id}`,
+    bulkDelete: "/api/v1/users/bulk/delete",
+    bulkStatus: "/api/v1/users/bulk/status",
   },
+
+
+
+  knowledge: {
+    categories: {
+      index: "/api/v1/knowledge/categories",
+      store: "/api/v1/knowledge/categories",
+      show: (id) => `/api/v1/knowledge/categories/${id}`,
+      update: (id) => `/api/v1/knowledge/categories/${id}`,
+      delete: (id) => `/api/v1/knowledge/categories/${id}`,
+      toggleStatus: (id) => `/api/v1/knowledge/categories/${id}/toggle-status`,
+    },
+
+    documents: {
+      index: "/api/v1/knowledge/documents",
+      store: "/api/v1/knowledge/documents",
+      show: (id) => `/api/v1/knowledge/documents/${id}`,
+      update: (id) => `/api/v1/knowledge/documents/${id}`,
+      delete: (id) => `/api/v1/knowledge/documents/${id}`,
+      resync: (id) => `/api/v1/knowledge/documents/${id}/resync`,
+      bulkDelete: "/api/v1/knowledge/documents/bulk/delete",
+    },
+
+    sources: {
+      index: "/api/v1/knowledge/sources",
+      show: (id) => `/api/v1/knowledge/sources/${id}`,
+      update: (id) => `/api/v1/knowledge/sources/${id}`,
+      updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
+    },
+
+    syncLogs: {
+      index: "/api/v1/knowledge/sync-logs",
+      show: (id) => `/api/v1/knowledge/sync-logs/${id}`,
+    },
+  },
+
+
+
+
+
+
+
+
+
+
+
+
 };

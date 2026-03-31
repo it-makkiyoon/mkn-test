@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Menu, User, LogOut } from "lucide-react";
+"use client";
+import { Menu, User, LogOut, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -13,14 +13,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import EmployeeSidebarContent from "./employee-sidebar-content";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/auth-context";
 
-export default function EmployeeNavbar({ recentChats = [] }) {
-  const [authUser, setAuthUser] = useState(null);
-    const handleLoginSuccess = (user) => {
-    setAuthUser(user);
+export default function EmployeeNavbar() {
+  const handleGoToDashboard = () => {
+    router.push("/dashboard");
   };
+
+  const { user, isAuthenticated, isBootstrapping, abilities, logout } = useAuth();
+  const hasDashboardAccess = abilities?.dashboard_access === true;
+  const router = useRouter();
+
+  const displayName = user?.full_name || user?.name || "مستخدم";
+  const initials = displayName
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleLogout = async () => {
+    await logout();
+    router.refresh();
+  };
+
   return (
-    <header className="flex h-16 items-center justify-between border-b bg-background px-4 lg:px-6">
+    <header className="flex items-center justify-between h-16 px-4 border-b bg-background lg:px-6">
       {/* Right side in RTL */}
       <div className="flex items-center gap-2">
         {/* Mobile Sidebar Trigger */}
@@ -35,45 +54,55 @@ export default function EmployeeNavbar({ recentChats = [] }) {
             </Button>
           </SheetTrigger>
 
-          <SheetContent side="right" className="w-80 p-0">
+          <SheetContent side="right" className="p-0 w-80">
             <EmployeeSidebarContent />
           </SheetContent>
         </Sheet>
 
         <div>
-<p className="text-sm font-semibold tracking-tight">مساعد الشركة الذكي</p>
-<p className="text-[11px] text-muted-foreground">واجهة الموظفين</p>
+          <p className="text-sm font-semibold tracking-tight">
+            مساعد الشركة الذكي
+          </p>
+          <p className="text-[11px] text-muted-foreground">واجهة الموظفين</p>
         </div>
       </div>
 
       {/* Left side in RTL */}
       <div className="flex items-center gap-2">
         <ModeToggle />
-{!authUser && <LoginDialog onLoginSuccess={handleLoginSuccess} />}
+        {!isBootstrapping && !isAuthenticated && <LoginDialog />}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="cursor-pointer rounded-full outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <button className="transition rounded-full outline-none cursor-pointer ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <Avatar className="h-9 w-9">
-                <AvatarFallback>{authUser?.initials || "AY"}</AvatarFallback>
+                <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
             </button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-48 rounded-xl">
-            <DropdownMenuItem className="cursor-pointer rounded-lg">
+            <DropdownMenuItem className="rounded-lg cursor-default focus:bg-transparent focus:text-foreground">
               <User className="ml-2" />
-              <span>حسابي</span>
+              <span>{displayName}</span>
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
-<DropdownMenuItem
-  onClick={() => setAuthUser(null)}
-  className="cursor-pointer"
->
-  تسجيل الخروج
-</DropdownMenuItem>
+            {hasDashboardAccess && (
+              <DropdownMenuItem
+                onClick={handleGoToDashboard}
+                className="cursor-pointer"
+              >
+                <LayoutDashboard className="ml-2" />
+                <span>لوحة التحكم</span>
+              </DropdownMenuItem>
+            )}
+
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+              <LogOut className="ml-2" />
+              <span>تسجيل الخروج</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
