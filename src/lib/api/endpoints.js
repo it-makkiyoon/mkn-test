@@ -22,8 +22,6 @@ export const API_ENDPOINTS = {
     bulkStatus: "/api/v1/users/bulk/status",
   },
 
-
-
   knowledge: {
     categories: {
       index: "/api/v1/knowledge/categories",
@@ -41,6 +39,8 @@ export const API_ENDPOINTS = {
       update: (id) => `/api/v1/knowledge/documents/${id}`,
       delete: (id) => `/api/v1/knowledge/documents/${id}`,
       resync: (id) => `/api/v1/knowledge/documents/${id}/resync`,
+      processingStatus: (id) =>
+        `/api/v1/knowledge/documents/${id}/processing-status`,
       bulkDelete: "/api/v1/knowledge/documents/bulk/delete",
     },
 
@@ -56,16 +56,4 @@ export const API_ENDPOINTS = {
       show: (id) => `/api/v1/knowledge/sync-logs/${id}`,
     },
   },
-
-
-
-
-
-
-
-
-
-
-
-
 };

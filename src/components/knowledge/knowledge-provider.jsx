@@ -137,6 +137,9 @@ function KnowledgeProvider({ children }) {
       const result = await createKnowledgeDocument(payload);
 
       setKnowledgeItems((prev) => [result.item, ...prev]);
+      setTimeout(() => {
+        loadDocuments();
+      }, 3000);
 
       return {
         success: true,
@@ -240,6 +243,10 @@ function KnowledgeProvider({ children }) {
       } else {
         await loadDocuments();
       }
+
+      setTimeout(() => {
+        loadDocuments();
+      }, 3000);
 
       return {
         success: true,

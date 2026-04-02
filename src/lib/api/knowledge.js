@@ -73,11 +73,17 @@ function normalizeDocument(item = {}) {
       return "txt";
     }
 
-    if (lowerRawFileType === "application/pdf" || lowerFileName.endsWith(".pdf")) {
+    if (
+      lowerRawFileType === "application/pdf" ||
+      lowerFileName.endsWith(".pdf")
+    ) {
       return "pdf";
     }
 
-    if (lowerRawFileType === "application/msword" || lowerFileName.endsWith(".doc")) {
+    if (
+      lowerRawFileType === "application/msword" ||
+      lowerFileName.endsWith(".doc")
+    ) {
       return "doc";
     }
 
@@ -106,6 +112,19 @@ function normalizeDocument(item = {}) {
     sourceType: item.source_type ?? item.sourceType ?? "upload",
     status: item.status ?? "draft",
     chunksCount: normalizedChunksCount,
+    openaiFileId: item.openai_file_id ?? item.openaiFileId ?? null,
+    openaiVectorStoreId:
+      item.openai_vector_store_id ?? item.openaiVectorStoreId ?? null,
+    processingProvider:
+      item.processing_provider ?? item.processingProvider ?? null,
+    processingStatus: item.processing_status ?? item.processingStatus ?? null,
+    processingError:
+      item.processing_error ??
+      item.processingError ??
+      item.error_message ??
+      null,
+    lastIndexedAt: item.last_indexed_at ?? item.lastIndexedAt ?? null,
+    isChatReady: item.is_chat_ready ?? item.isChatReady ?? false,
     fileSize: item.file_size ?? item.fileSize ?? 0,
     uploadedBy: item.uploaded_by_name ?? item.uploadedBy ?? "Admin",
     uploadedAt: item.created_at ?? item.uploadedAt ?? null,
@@ -113,7 +132,9 @@ function normalizeDocument(item = {}) {
     lastSyncedAt:
       item.last_synced_at ??
       item.lastSyncedAt ??
-      (item.status === "synced" ? item.updated_at ?? item.updatedAt ?? null : null),
+      (item.status === "synced"
+        ? (item.updated_at ?? item.updatedAt ?? null)
+        : null),
     storagePath: item.storage_path ?? item.storagePath ?? null,
     errorMessage: item.error_message ?? item.errorMessage ?? null,
   };
@@ -134,6 +155,8 @@ function normalizeDocumentList(payload) {
 
   return [];
 }
+
+
 
 export async function fetchKnowledgeDocuments(params = {}) {
   const response = await apiClient.get(
@@ -245,6 +268,20 @@ export async function resyncKnowledgeDocument(id) {
   };
 }
 
+
+export async function fetchKnowledgeDocumentProcessingStatus(id) {
+  const response = await apiClient.get(
+    API_ENDPOINTS.knowledge.documents.processingStatus(id),
+  );
+
+  const data = extractPayload(response);
+
+  return {
+    item: data ? normalizeDocument(data) : null,
+    raw: response.data,
+  };
+}
+
 export async function fetchKnowledgeCategories(params = {}) {
   const response = await apiClient.get(
     API_ENDPOINTS.knowledge.categories.index,
@@ -337,11 +374,7 @@ function normalizeSource(item = {}) {
     id: item.id,
     type: "source",
     name: item.name ?? item.title ?? "مصدر بدون اسم",
-    sourceType:
-      item.type ??
-      item.source_type ??
-      item.sourceType ??
-      "manual",
+    sourceType: item.type ?? item.source_type ?? item.sourceType ?? "manual",
     status:
       item.status ??
       item.connection_status ??
@@ -349,10 +382,7 @@ function normalizeSource(item = {}) {
       "connected",
     config: item.config ?? {},
     lastSyncAt:
-      item.last_sync_at ??
-      item.lastSyncedAt ??
-      item.lastSyncAt ??
-      null,
+      item.last_sync_at ?? item.lastSyncedAt ?? item.lastSyncAt ?? null,
     createdAt: item.created_at ?? item.createdAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
     documentsCount:
@@ -361,9 +391,7 @@ function normalizeSource(item = {}) {
       item.knowledge_documents_count ??
       0,
     syncedDocumentsCount:
-      item.synced_documents_count ??
-      item.syncedDocumentsCount ??
-      0,
+      item.synced_documents_count ?? item.syncedDocumentsCount ?? 0,
   };
 }
 
@@ -382,15 +410,14 @@ function normalizeSyncLog(item = {}) {
     sourceId: item.source_id ?? item.sourceId ?? null,
     status: item.status ?? "pending",
     operationType:
-      item.operation_type ??
-      item.operationType ??
-      item.type ??
-      "sync",
+      item.operation_type ?? item.operationType ?? item.type ?? "sync",
     startedAt: item.started_at ?? item.startedAt ?? item.created_at ?? null,
     completedAt:
       item.completed_at ??
       item.completedAt ??
-      (item.status === "success" ? item.updated_at ?? item.updatedAt ?? null : null),
+      (item.status === "success"
+        ? (item.updated_at ?? item.updatedAt ?? null)
+        : null),
     errorMessage: item.error_message ?? item.errorMessage ?? null,
   };
 }

@@ -5,6 +5,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-dialog";
 import KnowledgeDocumentDialog from "@/components/knowledge/knowledge-document-dialog";
+import KnowledgeSourceDialog from "@/components/knowledge/knowledge-source-dialog";
+
+
 
 export default function KnowledgePageHeader({
   title,
@@ -13,7 +16,7 @@ export default function KnowledgePageHeader({
 }) {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isDocumentDialogOpen, setIsDocumentDialogOpen] = useState(false);
-
+  const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
   const actionMap = {
     documents: {
       label: "إضافة مستند",
@@ -25,7 +28,11 @@ export default function KnowledgePageHeader({
       onClick: () => setIsCategoryDialogOpen(true),
       disabled: false,
     },
-    "data-sources": null,
+        "data-sources": {
+      label: "إضافة مصدر بيانات",
+      onClick: () => setIsSourceDialogOpen(true),
+      disabled: false,
+    },
     "sync-status": null,
   };
 
@@ -63,6 +70,12 @@ export default function KnowledgePageHeader({
       <KnowledgeDocumentDialog
         open={isDocumentDialogOpen}
         onOpenChange={setIsDocumentDialogOpen}
+        mode="create"
+      />
+
+            <KnowledgeSourceDialog
+        open={isSourceDialogOpen}
+        onOpenChange={setIsSourceDialogOpen}
         mode="create"
       />
     </>
