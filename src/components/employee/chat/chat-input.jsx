@@ -4,12 +4,15 @@ import { useRef, useState } from "react";
 import { Mic, AudioLines, SendHorizonal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function ChatInput({ onSend, isSending = false }) {
+export default function ChatInput({
+  onSend,
+  isSending = false,
+  isLocked = false,
+}) {
   const [message, setMessage] = useState("");
   const textareaRef = useRef(null);
 
-  const isDisabled = message.trim().length === 0 || isSending;
-
+  const isDisabled = message.trim().length === 0 || isSending || isLocked;
   const handleInputChange = (e) => {
     const value = e.target.value;
     setMessage(value);
@@ -23,19 +26,31 @@ export default function ChatInput({ onSend, isSending = false }) {
     }
   };
 
-  const handleSend = async () => {
-    if (isDisabled) return;
+const handleSend = async () => {
+  if (isDisabled) return;
 
-    const trimmedMessage = message.trim();
+  const trimmedMessage = message.trim();
 
-    setMessage("");
+  setMessage("");
+
+  if (textareaRef.current) {
+    textareaRef.current.style.height = "44px";
+  }
+
+  try {
+    await onSend?.(trimmedMessage);
+  } catch {
+    setMessage(trimmedMessage);
 
     if (textareaRef.current) {
-      textareaRef.current.style.height = "44px";
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(
+        textareaRef.current.scrollHeight,
+        128,
+      )}px`;
     }
-
-    await onSend?.(trimmedMessage);
-  };
+  }
+};
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -51,14 +66,18 @@ export default function ChatInput({ onSend, isSending = false }) {
           {/* Input Area */}
           <div className="flex items-center flex-1 min-w-0 gap-2">
             <textarea
-              disabled={isSending}
+              disabled={isSending || isLocked}
               ref={textareaRef}
               value={message}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
               rows={1}
               placeholder={
-                isSending ? "جاري إرسال الرسالة..." : "اسأل أي شيء..."
+                isSending
+                  ? "جاري إرسال الرسالة..."
+                  : isLocked
+                    ? "جاري تحميل المحادثة..."
+                    : "اسأل أي شيء..."
               }
               className="max-h-32 min-h-[44px] w-full resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
             />
@@ -70,7 +89,10 @@ export default function ChatInput({ onSend, isSending = false }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="w-10 h-10 rounded-full cursor-pointer shrink-0"
+              disabled
+              aria-label="الميكروفون غير متاح حاليًا"
+              title="الميكروفون غير متاح حاليًا"
+              className="w-10 h-10 rounded-full cursor-not-allowed shrink-0 opacity-40"
             >
               <Mic className="w-5 h-5" />
             </Button>
@@ -79,7 +101,10 @@ export default function ChatInput({ onSend, isSending = false }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="w-10 h-10 rounded-full cursor-pointer shrink-0"
+              disabled
+              aria-label="الإدخال الصوتي غير متاح حاليًا"
+              title="الإدخال الصوتي غير متاح حاليًا"
+              className="w-10 h-10 rounded-full cursor-not-allowed shrink-0 opacity-40"
             >
               <AudioLines className="w-5 h-5" />
             </Button>

@@ -1,9 +1,9 @@
 import EmployeeSidebarContent from "./employee-sidebar-content";
 
-export default function EmployeeSidebar() {
+export default function EmployeeSidebar(props) {
   return (
-    <aside className="hidden w-80 shrink-0 border-l bg-background lg:flex lg:flex-col">
-      <EmployeeSidebarContent />
+    <aside className="hidden border-l w-80 shrink-0 bg-background lg:flex lg:flex-col">
+      <EmployeeSidebarContent {...props} />
     </aside>
   );
 }

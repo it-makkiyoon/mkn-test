@@ -8,9 +8,12 @@ function extractPayload(response) {
 }
 
 function normalizeMessage(item = {}) {
+  const resolvedRole =
+    item.role ?? item.sender_type ?? item.senderType ?? "assistant";
+
   return {
     id: item.id ?? Date.now(),
-    role: item.role ?? "assistant",
+    role: resolvedRole,
     content: item.content ?? "",
     metadata: item.metadata ?? null,
     createdAt: item.created_at ?? item.createdAt ?? null,
@@ -18,14 +21,70 @@ function normalizeMessage(item = {}) {
 }
 
 function normalizeConversation(item = {}) {
+  const normalizedMessages = Array.isArray(item.messages)
+    ? item.messages.map(normalizeMessage)
+    : [];
+
+  const rawTitle = typeof item.title === "string" ? item.title.trim() : "";
+  const fallbackFromFirstMessage =
+    normalizedMessages.find((message) => message?.role === "user")?.content ??
+    "";
+
+  const latestMessageContent =
+    normalizedMessages.length > 0
+      ? (normalizedMessages[normalizedMessages.length - 1]?.content ?? "")
+      : "";
+
+  const resolvedTitle =
+    rawTitle || fallbackFromFirstMessage.trim() || "محادثة جديدة";
+  const resolvedPreview = latestMessageContent.trim();
+
   return {
     id: item.id,
-    title: item.title ?? "محادثة جديدة",
+    title:
+      resolvedTitle.length > 60
+        ? `${resolvedTitle.slice(0, 60).trim()}...`
+        : resolvedTitle,
+    preview:
+      resolvedPreview.length > 80
+        ? `${resolvedPreview.slice(0, 80).trim()}...`
+        : resolvedPreview,
     createdAt: item.created_at ?? item.createdAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
-    messages: Array.isArray(item.messages)
-      ? item.messages.map(normalizeMessage)
-      : [],
+    messages: normalizedMessages,
+  };
+}
+
+export async function getConversations(params = {}) {
+  const response = await apiClient.get(API_ENDPOINTS.conversations.index, {
+    params,
+  });
+
+  const payload = extractPayload(response);
+
+  const items = Array.isArray(payload?.data)
+    ? payload.data
+    : Array.isArray(payload)
+      ? payload
+      : [];
+
+  return {
+    items: items.map(normalizeConversation),
+    pagination: payload?.meta ?? null,
+    raw: response.data,
+  };
+}
+
+export async function getConversation(conversationId) {
+  const response = await apiClient.get(
+    API_ENDPOINTS.conversations.show(conversationId),
+  );
+
+  const payload = extractPayload(response);
+
+  return {
+    item: payload ? normalizeConversation(payload) : null,
+    raw: response.data,
   };
 }
 
@@ -51,18 +110,21 @@ export async function sendConversationMessage(conversationId, payload) {
     API_ENDPOINTS.conversations.messages.store(conversationId),
     {
       content: payload.content,
-    }
+    },
   );
 
   const data = extractPayload(response);
 
   return {
-    conversation: data?.conversation ? normalizeConversation(data.conversation) : null,
-    userMessage: data?.user_message ? normalizeMessage(data.user_message) : null,
+    conversation: data?.conversation
+      ? normalizeConversation(data.conversation)
+      : null,
+    userMessage: data?.user_message
+      ? normalizeMessage(data.user_message)
+      : null,
     assistantMessage: data?.assistant_message
       ? normalizeMessage(data.assistant_message)
       : null,
     raw: response.data,
   };
 }
-
