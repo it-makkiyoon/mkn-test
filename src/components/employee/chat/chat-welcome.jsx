@@ -51,9 +51,9 @@ export default function ChatWelcome() {
           <div className="flex items-center justify-center w-10 h-10 mb-3 rounded-xl bg-primary/10 text-primary">
             <Sparkles />
           </div>
-          <h3 className="mb-1 font-semibold">جاهز للتوسع</h3>
+          <h3 className="mb-1 font-semibold">معرفة مؤسسية ذكية</h3>
           <p className="text-sm text-muted-foreground">
-            الواجهة مهيأة لاحقًا لربطها بالمحادثات الحقيقية والـ AI Agent.
+            مرتبط فعليًا بالمحادثات الحقيقية ويستفيد من المعرفة الداخلية للشركة.
           </p>
         </div>
       </div>

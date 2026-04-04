@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Mail, ShieldCheck, Building2, AlertCircle, User, ShieldUser } from "lucide-react";
-
+import { Mail, ShieldCheck, AlertCircle, ShieldUser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 

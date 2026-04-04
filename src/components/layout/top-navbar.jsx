@@ -10,12 +10,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
- import { useAuth } from "@/contexts/auth-context";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { useAuth } from "@/contexts/auth-context";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,42 +19,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import SidebarContent from "@/components/layout/sidebar-content";
 import { ModeToggle } from "../mode-toggle";
 import { useRouter } from "next/navigation";
 
 export default function TopNavbar() {
-
   const { user, logout } = useAuth();
-const router = useRouter();
+  const router = useRouter();
 
-const displayName = user?.full_name || user?.name || "مستخدم";
-const initials = displayName
-  .split(" ")
-  .map((part) => part[0])
-  .join("")
-  .slice(0, 2)
-  .toUpperCase();
+  const displayName = user?.full_name || user?.name || "مستخدم";
+  const initials = displayName
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-const roleLabelMap = {
-  super_admin: "مدير النظام",
-  admin: "مشرف",
-  employee: "موظف",
-};
+  const roleLabelMap = {
+    super_admin: "مدير النظام",
+    admin: "مشرف",
+    employee: "موظف",
+  };
 
-const roleLabel = roleLabelMap[user?.role] || "مستخدم";
+  const roleLabel = roleLabelMap[user?.role] || "مستخدم";
 
-const handleLogout = async () => {
-  await logout();
-  router.replace("/");
-};
-
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/");
+  };
 
   return (
     <header className="flex items-center justify-between h-16 px-4 border-b bg-background md:px-6">
@@ -78,34 +68,31 @@ const handleLogout = async () => {
         </Sheet>
 
         {/* Search (Desktop) */}
-<div className="relative hidden md:block">
-  <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none right-3 top-1/2 text-muted-foreground" />
-  <Input
-    placeholder="ابحث هنا..."
-    className="w-[220px] pr-9 lg:w-[280px]"
-  />
-</div>
+        <div className="relative hidden md:block">
+          <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none right-3 top-1/2 text-muted-foreground" />
+          <Input
+            placeholder="ابحث هنا..."
+            className="w-[220px] pr-9 lg:w-[280px]"
+          />
+        </div>
       </div>
 
       {/* Right Side */}
       <div className="flex items-center gap-3">
-        <ModeToggle/>
+        <ModeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className="flex items-center gap-2 px-2"
-            >
+            <Button variant="ghost" className="flex items-center gap-2 px-2">
               <Avatar className="w-8 h-8">
                 <AvatarImage src="" alt="User" />
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
 
               <div className="hidden text-right md:block">
-<p className="text-sm font-medium leading-none">{displayName}</p>
-<p className="text-xs text-muted-foreground">
-  {roleLabel}
-</p>
+                <p className="text-sm font-medium leading-none">
+                  {displayName}
+                </p>
+                <p className="text-xs text-muted-foreground">{roleLabel}</p>
               </div>
 
               <ChevronDown className="hidden w-4 h-4 text-muted-foreground md:block" />
@@ -115,23 +102,23 @@ const handleLogout = async () => {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem className="gap-2">
               <User className="w-4 h-4" />
-              Profile
+              الملف الشخصي
             </DropdownMenuItem>
 
             <DropdownMenuItem className="gap-2">
               <Settings className="w-4 h-4" />
-              Settings
+              الإعدادات
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
-<DropdownMenuItem
-  onClick={handleLogout}
-  className="gap-2 text-destructive focus:text-destructive"
->
-  <LogOut className="w-4 h-4" />
-  Logout
-</DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="gap-2 text-destructive focus:text-destructive"
+            >
+              <LogOut className="w-4 h-4" />
+              تسجيل الخروج
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

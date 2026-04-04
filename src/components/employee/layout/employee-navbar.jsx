@@ -17,13 +17,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 
 export default function EmployeeNavbar() {
+  const router = useRouter();
+  const { user, isAuthenticated, isBootstrapping, abilities, logout } = useAuth();
+  const hasDashboardAccess = abilities?.dashboard_access === true;
+
   const handleGoToDashboard = () => {
     router.push("/dashboard");
   };
-
-  const { user, isAuthenticated, isBootstrapping, abilities, logout } = useAuth();
-  const hasDashboardAccess = abilities?.dashboard_access === true;
-  const router = useRouter();
 
   const displayName = user?.full_name || user?.name || "مستخدم";
   const initials = displayName

@@ -18,13 +18,25 @@ export default function EmployeeShell() {
 
   const handleSendMessage = async (messageText, selectedSource) => {
     if (isSending) return;
+
     const optimisticUserMessage = {
       id: Date.now(),
       role: "user",
       content: messageText,
     };
 
-    setMessages((prev) => [...prev, optimisticUserMessage]);
+    const pendingAssistantMessage = {
+      id: Date.now() + 1,
+      role: "assistant",
+      content: "جاري التفكير...",
+      isPending: true,
+    };
+
+    setMessages((prev) => [
+      ...prev,
+      optimisticUserMessage,
+      pendingAssistantMessage,
+    ]);
     setIsSending(true);
 
     try {
@@ -53,11 +65,13 @@ export default function EmployeeShell() {
       const assistantMessage = response?.assistantMessage;
 
       setMessages((prev) => {
-        const withoutOptimistic = prev.filter(
-          (item) => item.id !== optimisticUserMessage.id,
+        const withoutTemporary = prev.filter(
+          (item) =>
+            item.id !== optimisticUserMessage.id &&
+            item.id !== pendingAssistantMessage.id,
         );
 
-        const nextMessages = [...withoutOptimistic];
+        const nextMessages = [...withoutTemporary];
 
         if (realUserMessage) {
           nextMessages.push(realUserMessage);
@@ -73,14 +87,16 @@ export default function EmployeeShell() {
       });
     } catch {
       setMessages((prev) => {
-        const withoutOptimistic = prev.filter(
-          (item) => item.id !== optimisticUserMessage.id,
+        const withoutTemporary = prev.filter(
+          (item) =>
+            item.id !== optimisticUserMessage.id &&
+            item.id !== pendingAssistantMessage.id,
         );
 
         return [
-          ...withoutOptimistic,
+          ...withoutTemporary,
           {
-            id: Date.now() + 1,
+            id: Date.now() + 2,
             role: "assistant",
             content:
               "تعذر إرسال الرسالة حاليًا. تأكد من تسجيل الدخول وأن الخادم الخلفي يعمل بشكل صحيح.",
