@@ -21,8 +21,15 @@ function normalizeMessage(item = {}) {
 }
 
 function normalizeConversation(item = {}) {
-  const normalizedMessages = Array.isArray(item.messages)
-    ? item.messages.map(normalizeMessage)
+  const rawMessages =
+    item.messages ??
+    item.chat_messages ??
+    item.chatMessages ??
+    item.data?.messages ??
+    [];
+
+  const normalizedMessages = Array.isArray(rawMessages)
+    ? rawMessages.map(normalizeMessage)
     : [];
 
   const rawTitle = typeof item.title === "string" ? item.title.trim() : "";
@@ -40,7 +47,7 @@ function normalizeConversation(item = {}) {
   const resolvedPreview = latestMessageContent.trim();
 
   return {
-    id: item.id,
+    id: item.id ?? item.conversation_id ?? item.conversationId ?? null,
     title:
       resolvedTitle.length > 60
         ? `${resolvedTitle.slice(0, 60).trim()}...`
@@ -51,6 +58,7 @@ function normalizeConversation(item = {}) {
         : resolvedPreview,
     createdAt: item.created_at ?? item.createdAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
+    pinned: Boolean(item.pinned ?? item.is_pinned ?? false),
     messages: normalizedMessages,
   };
 }
@@ -81,9 +89,11 @@ export async function getConversation(conversationId) {
   );
 
   const payload = extractPayload(response);
+  const conversation =
+    payload?.item ?? payload?.conversation ?? payload ?? null;
 
   return {
-    item: payload ? normalizeConversation(payload) : null,
+    item: conversation ? normalizeConversation(conversation) : null,
     raw: response.data,
   };
 }
@@ -94,6 +104,22 @@ export async function createConversation(payload = {}) {
   const response = await apiClient.post(API_ENDPOINTS.conversations.store, {
     title: payload.title ?? "محادثة جديدة",
   });
+
+  const data = extractPayload(response);
+
+  return {
+    item: data ? normalizeConversation(data) : null,
+    raw: response.data,
+  };
+}
+
+export async function updateConversation(conversationId, payload = {}) {
+  await getCsrfCookie();
+
+  const response = await apiClient.put(
+    API_ENDPOINTS.conversations.update(conversationId),
+    payload,
+  );
 
   const data = extractPayload(response);
 

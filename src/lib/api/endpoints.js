@@ -57,10 +57,11 @@ export const API_ENDPOINTS = {
     },
   },
 
-    conversations: {
+  conversations: {
     index: "/api/v1/conversations",
     store: "/api/v1/conversations",
     show: (id) => `/api/v1/conversations/${id}`,
+    update: (id) => `/api/v1/conversations/${id}`,
     messages: {
       store: (id) => `/api/v1/conversations/${id}/messages`,
     },

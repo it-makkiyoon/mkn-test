@@ -16,6 +16,9 @@ import {
   verifyOtp as apiVerifyOtp,
 } from "@/lib/api/auth";
 
+const EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY =
+  "makkiyoon_employee_active_conversation_id";
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -25,32 +28,32 @@ export function AuthProvider({ children }) {
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  
-
   const bootstrapAuth = useCallback(async () => {
     try {
-const meResponse = await fetchMe();
-const mePayload = meResponse?.data ?? null;
-const userData = mePayload?.data ?? mePayload?.user ?? null;
+      const meResponse = await fetchMe();
+      const mePayload = meResponse?.data ?? null;
+      const userData = mePayload?.data ?? mePayload?.user ?? null;
 
-if (!userData) {
-  throw new Error("Unauthenticated");
-}
+      if (!userData) {
+        throw new Error("Unauthenticated");
+      }
 
-setUser(userData);
-setIsAuthenticated(true);
+      setUser(userData);
+      setIsAuthenticated(true);
 
-try {
-  const abilitiesResponse = await fetchAbilities();
-  const abilitiesPayload = abilitiesResponse?.data ?? null;
-  const resolvedAbilities =
-    abilitiesPayload?.data ?? abilitiesPayload?.abilities ?? abilitiesPayload ?? {};
+      try {
+        const abilitiesResponse = await fetchAbilities();
+        const abilitiesPayload = abilitiesResponse?.data ?? null;
+        const resolvedAbilities =
+          abilitiesPayload?.data ??
+          abilitiesPayload?.abilities ??
+          abilitiesPayload ??
+          {};
 
-  setAbilities(resolvedAbilities);
-} catch {
-  setAbilities({});
-}
-
+        setAbilities(resolvedAbilities);
+      } catch {
+        setAbilities({});
+      }
     } catch {
       setUser(null);
       setAbilities({});
@@ -73,18 +76,21 @@ try {
     }
   }, []);
 
-  const verifyOtp = useCallback(async (payload) => {
-    setIsLoading(true);
-    try {
-      const response = await apiVerifyOtp(payload);
+  const verifyOtp = useCallback(
+    async (payload) => {
+      setIsLoading(true);
+      try {
+        const response = await apiVerifyOtp(payload);
 
-      await bootstrapAuth();
+        await bootstrapAuth();
 
-      return response;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [bootstrapAuth]);
+        return response;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [bootstrapAuth],
+  );
 
   const logout = useCallback(async () => {
     setIsLoading(true);
@@ -93,6 +99,11 @@ try {
     } catch {
       // تجاهل الخطأ هنا لأننا سنفرغ الحالة محليًا على أي حال
     } finally {
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(
+          EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY,
+        );
+      }
       setUser(null);
       setAbilities({});
       setIsAuthenticated(false);
@@ -122,7 +133,7 @@ try {
       verifyOtp,
       logout,
       bootstrapAuth,
-    ]
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -26,31 +26,31 @@ export default function ChatInput({
     }
   };
 
-const handleSend = async () => {
-  if (isDisabled) return;
+  const handleSend = async () => {
+    if (isDisabled) return;
 
-  const trimmedMessage = message.trim();
+    const trimmedMessage = message.trim();
 
-  setMessage("");
-
-  if (textareaRef.current) {
-    textareaRef.current.style.height = "44px";
-  }
-
-  try {
-    await onSend?.(trimmedMessage);
-  } catch {
-    setMessage(trimmedMessage);
+    setMessage("");
 
     if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(
-        textareaRef.current.scrollHeight,
-        128,
-      )}px`;
+      textareaRef.current.style.height = "44px";
     }
-  }
-};
+
+    try {
+      await onSend?.(trimmedMessage);
+    } catch {
+      setMessage(trimmedMessage);
+
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+        textareaRef.current.style.height = `${Math.min(
+          textareaRef.current.scrollHeight,
+          128,
+        )}px`;
+      }
+    }
+  };
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -62,7 +62,8 @@ const handleSend = async () => {
   return (
     <div className="px-4 py-4 bg-background lg:px-6">
       <div className="w-full max-w-5xl mx-auto">
-        <div className="flex items-end gap-2 rounded-[999px] border px-3 py-2 shadow-sm">
+        <div className="flex items-end gap-2 rounded-[999px] border bg-muted/50 px-3 py-2 shadow-sm">
+        
           {/* Input Area */}
           <div className="flex items-center flex-1 min-w-0 gap-2">
             <textarea
@@ -76,10 +77,10 @@ const handleSend = async () => {
                 isSending
                   ? "جاري إرسال الرسالة..."
                   : isLocked
-                    ? "جاري تحميل المحادثة..."
+                    ? "يجب تسجيل الدخول للبدء في محادثة جديدة"
                     : "اسأل أي شيء..."
               }
-              className="max-h-32 min-h-[44px] w-full resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+              className="max-h-32 min-h-[44px] w-full resize-none bg-transparent py-3 pr-5 text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
 
@@ -117,7 +118,7 @@ const handleSend = async () => {
                 onClick={handleSend}
                 className="w-10 h-10 rounded-full cursor-pointer shrink-0"
               >
-                <SendHorizonal className="w-4 h-4" />
+               <SendHorizonal className="w-4 h-4 rtl:rotate-180" />
               </Button>
             )}
           </div>

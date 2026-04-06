@@ -1,12 +1,10 @@
 import { Geist, Geist_Mono } from "next/font/google";
-import { DirectionProvider } from "@/components/ui/direction"
+import { DirectionProvider } from "@/components/ui/direction";
 import { ThemeProvider } from "@/components/theme-provider";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/contexts/auth-context";
 
-
 import "./globals.css";
-
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -58,16 +56,16 @@ const readexPro = localFont({
 export default function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
-      <body className={`${readexPro.className} ${geistMono.variable}`} >
+      <body className={`${readexPro.className} ${geistMono.variable}`}>
         <DirectionProvider dir="rtl">
           <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <AuthProvider>{children}</AuthProvider>
-        </ThemeProvider>
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+<AuthProvider>{children}</AuthProvider>
+          </ThemeProvider>
         </DirectionProvider>
       </body>
     </html>

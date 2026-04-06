@@ -66,12 +66,12 @@ export default function ChatWelcome() {
 
         <div className="grid gap-3 sm:grid-cols-3">
           {suggestions.map((item, index) => (
-            <button
+            <div
               key={index}
-              className="px-4 py-4 text-sm text-right transition border rounded-2xl bg-card hover:bg-muted"
+              className="px-4 py-4 text-sm text-right border rounded-2xl bg-card text-muted-foreground"
             >
               {item}
-            </button>
+            </div>
           ))}
         </div>
       </div>

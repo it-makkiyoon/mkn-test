@@ -69,6 +69,20 @@ export function ConversationsProvider({ children }) {
     );
   };
 
+    const togglePinConversation = (conversationId) => {
+    setConversations((prev) =>
+      prev.map((conversation) =>
+        conversation.id === conversationId
+          ? {
+              ...conversation,
+              pinned: !(conversation.pinned ?? conversation.is_pinned ?? false),
+              is_pinned: !(conversation.pinned ?? conversation.is_pinned ?? false),
+            }
+          : conversation
+      )
+    );
+  };
+
   const value = useMemo(
     () => ({
       conversations,
@@ -77,6 +91,7 @@ export function ConversationsProvider({ children }) {
       flagConversation,
       unflagConversation,
       closeConversation,
+      togglePinConversation
     }),
     [conversations]
   );

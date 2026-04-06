@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bot,
   MessageSquarePlus,
@@ -42,8 +42,9 @@ export default function EmployeeSidebarContent({
   const otherChats = sortedConversations.filter((chat) => !chat?.pinned);
   const totalChatsCount = sortedConversations.length;
   const hasConversationActions =
-  typeof onTogglePinConversation === "function" ||
-  typeof onDeleteConversation === "function";
+    typeof onTogglePinConversation === "function" ||
+    typeof onDeleteConversation === "function";
+  const [pendingDeleteChat, setPendingDeleteChat] = useState(null);
 
   const formatRelativeTime = (value) => {
     if (!value) return "";
@@ -68,52 +69,52 @@ export default function EmployeeSidebarContent({
     return date.toLocaleDateString("ar-SA");
   };
 
-const ChatActionsMenu = ({ chat }) => {
-  const canTogglePin =
-    typeof onTogglePinConversation === "function" && !isBusy;
-  const canDelete = typeof onDeleteConversation === "function" && !isBusy;
+  const ChatActionsMenu = ({ chat }) => {
+    const canTogglePin =
+      typeof onTogglePinConversation === "function" && !isBusy;
+    const canDelete = typeof onDeleteConversation === "function" && !isBusy;
 
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          disabled={isBusy}
-          variant="ghost"
-          size="icon"
-          className={`h-8 w-8 cursor-pointer rounded-lg transition-opacity data-[state=open]:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 ${
-            chat?.id === activeConversationId
-              ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100"
-          }`}
-        >
-          <MoreHorizontal />
-        </Button>
-      </DropdownMenuTrigger>
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            disabled={isBusy}
+            variant="ghost"
+            size="icon"
+            className={`h-8 w-8 cursor-pointer rounded-lg transition-opacity data-[state=open]:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 ${
+              chat?.id === activeConversationId
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100"
+            }`}
+          >
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="start" className="w-48 rounded-xl">
-        <DropdownMenuItem
-          className="rounded-lg cursor-pointer"
-          disabled={!canTogglePin}
-          onClick={() => onTogglePinConversation?.(chat)}
-        >
-          <Pin className="ml-2" />
-          <span>{chat?.pinned ? "إلغاء التثبيت" : "تثبيت المحادثة"}</span>
-        </DropdownMenuItem>
+        <DropdownMenuContent align="start" className="w-48 rounded-xl">
+          <DropdownMenuItem
+            className="rounded-lg cursor-pointer"
+            disabled={!canTogglePin}
+            onClick={() => onTogglePinConversation?.(chat)}
+          >
+            <Pin className="ml-2" />
+            <span>{chat?.pinned ? "إلغاء التثبيت" : "تثبيت المحادثة"}</span>
+          </DropdownMenuItem>
 
-        <DropdownMenuSeparator />
+          <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          className="rounded-lg cursor-pointer text-destructive focus:text-destructive"
-          disabled={!canDelete}
-          onClick={() => onDeleteConversation?.(chat)}
-        >
-          <Trash2 className="ml-2" />
-          <span>حذف المحادثة</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
+          <DropdownMenuItem
+            className="rounded-lg cursor-pointer text-destructive focus:text-destructive"
+            disabled={!canDelete}
+            onClick={() => setPendingDeleteChat(chat)}
+          >
+            <Trash2 className="ml-2" />
+            <span>حذف المحادثة</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
 
   const ChatRow = ({ chat, showPin = false }) => {
     const isActive = chat.id === activeConversationId;
@@ -132,8 +133,7 @@ const ChatActionsMenu = ({ chat }) => {
         <button
           type="button"
           onClick={() => onSelectConversation?.(chat)}
-          disabled={isBusy}
-          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-right text-sm transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-right text-sm transition-colors active:scale-[0.99] ${
             isActive
               ? "font-semibold text-foreground"
               : "text-muted-foreground hover:text-foreground"
@@ -235,8 +235,11 @@ const ChatActionsMenu = ({ chat }) => {
           />
 
           {isLoadingHistory ? (
-            <div className="px-4 py-6 text-sm text-center border border-dashed rounded-2xl text-muted-foreground">
-              جاري تحميل المحادثات...
+            <div className="px-2 py-2 space-y-3">
+              <div className="h-16 border rounded-2xl bg-card animate-pulse" />
+              <div className="h-16 border rounded-2xl bg-card animate-pulse" />
+              <div className="h-16 border rounded-2xl bg-card animate-pulse" />
+              <div className="h-16 border rounded-2xl bg-card animate-pulse" />
             </div>
           ) : sortedConversations.length === 0 ? (
             <div className="px-4 py-6 text-sm text-center border border-dashed rounded-2xl text-muted-foreground">
@@ -276,6 +279,40 @@ const ChatActionsMenu = ({ chat }) => {
           )}
         </div>
       </div>
+
+      {pendingDeleteChat && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
+          <div className="w-full max-w-sm p-5 border shadow-xl rounded-3xl bg-background">
+            <h3 className="text-base font-semibold text-right">
+              تأكيد حذف المحادثة
+            </h3>
+            <p className="mt-2 text-sm text-right text-muted-foreground">
+              هل أنت متأكد من حذف هذه المحادثة؟
+            </p>
+
+            <div className="flex gap-2 mt-5">
+              <Button
+                variant="outline"
+                className="flex-1 cursor-pointer rounded-xl"
+                onClick={() => setPendingDeleteChat(null)}
+              >
+                إلغاء
+              </Button>
+
+              <Button
+                variant="destructive"
+                className="flex-1 cursor-pointer rounded-xl"
+                onClick={() => {
+                  onDeleteConversation?.(pendingDeleteChat);
+                  setPendingDeleteChat(null);
+                }}
+              >
+                حذف
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

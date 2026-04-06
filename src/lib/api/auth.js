@@ -14,6 +14,8 @@ export async function verifyOtp(payload) {
 }
 
 export async function logout() {
+  await getCsrfCookie();
+
   return apiClient.post(API_ENDPOINTS.auth.logout);
 }
 

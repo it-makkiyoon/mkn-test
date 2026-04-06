@@ -21,6 +21,7 @@ export default function ConversationsPageShell({
     flagConversation,
     unflagConversation,
     closeConversation,
+    togglePinConversation,
   } = useConversations();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -75,6 +76,7 @@ export default function ConversationsPageShell({
         onFlag={flagConversation}
         onUnflag={unflagConversation}
         onClose={closeConversation}
+        onTogglePin={togglePinConversation}
       />
     </div>
   );

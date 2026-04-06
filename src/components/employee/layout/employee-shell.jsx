@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/auth-context";
 import {
   createConversation,
   getConversation,
   getConversations,
   sendConversationMessage,
+  updateConversation,
 } from "@/lib/api/conversations";
 import EmployeeSidebar from "./employee-sidebar";
 import EmployeeNavbar from "./employee-navbar";
@@ -16,6 +18,7 @@ const EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY =
   "makkiyoon_employee_active_conversation_id";
 
 export default function EmployeeShell() {
+  const { isAuthenticated, isBootstrapping } = useAuth();
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -33,6 +36,24 @@ export default function EmployeeShell() {
     let mounted = true;
 
     const loadConversations = async () => {
+      if (isBootstrapping) return;
+      if (!isAuthenticated) {
+        setIsLoadingHistory(false);
+        setIsLoadingConversation(false);
+        setConversations([]);
+        setConversationId(null);
+        setMessages([]);
+        setConversationLoadError("");
+        setHasAutoOpenedInitialConversation(true);
+
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem(
+            EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY,
+          );
+        }
+
+        return;
+      }
       try {
         const response = await getConversations();
         const items = response?.items ?? [];
@@ -40,63 +61,11 @@ export default function EmployeeShell() {
         if (!mounted) return;
 
         setConversations(items);
-        const persistedConversationId =
-          typeof window !== "undefined"
-            ? window.localStorage.getItem(
-                EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY,
-              )
-            : null;
 
-        const preferredConversation =
-          items.find(
-            (item) => String(item.id) === String(persistedConversationId),
-          ) ?? items[0];
-
-        if (items.length > 0) {
-          const latestConversation = preferredConversation;
-
-          setIsLoadingConversation(true);
-
-          try {
-            const detailResponse = await getConversation(latestConversation.id);
-            const detailItem = detailResponse?.item ?? null;
-
-            if (!mounted) return;
-
-            if (detailItem) {
-              setConversationId(detailItem.id);
-              window.localStorage.setItem(
-                EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY,
-                String(detailItem.id),
-              );
-              setMessages(detailItem.messages ?? []);
-              setConversationLoadError("");
-
-              setConversations((prev) => {
-                const filtered = prev.filter(
-                  (entry) => entry.id !== detailItem.id,
-                );
-                return [detailItem, ...filtered];
-              });
-            }
-          } catch {
-            if (mounted) {
-              setConversationId(null);
-              window.localStorage.removeItem(
-                EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY,
-              );
-              setMessages([]);
-              setConversationLoadError("تعذر تحميل آخر محادثة تلقائيًا.");
-            }
-          } finally {
-            if (mounted) {
-              setHasAutoOpenedInitialConversation(true);
-              setIsLoadingConversation(false);
-            }
-          }
-        } else {
-          setHasAutoOpenedInitialConversation(true);
-        }
+        setConversationId(null);
+        setMessages([]);
+        setConversationLoadError("");
+        setHasAutoOpenedInitialConversation(true);
       } catch {
         if (!mounted) return;
         setConversations([]);
@@ -117,7 +86,7 @@ export default function EmployeeShell() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [isAuthenticated, isBootstrapping]);
 
   const handleSelectConversation = async (conversation) => {
     if (
@@ -128,6 +97,7 @@ export default function EmployeeShell() {
     ) {
       return;
     }
+
     setConversationLoadError("");
     setIsLoadingConversation(true);
 
@@ -166,7 +136,59 @@ export default function EmployeeShell() {
     setHasAutoOpenedInitialConversation(true);
   };
 
-  const handleSendMessage = async (messageText, selectedSource) => {
+  const handleTogglePinConversation = async (conversation) => {
+    if (!conversation?.id || isSending || isLoadingConversation) return;
+
+    const nextPinned = !conversation.pinned;
+
+    setConversations((prev) =>
+      prev.map((item) =>
+        item.id === conversation.id ? { ...item, pinned: nextPinned } : item,
+      ),
+    );
+
+    try {
+      const response = await updateConversation(conversation.id, {
+        is_pinned: nextPinned,
+      });
+
+      const updated = response?.item ?? null;
+
+      if (updated) {
+        setConversations((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item)),
+        );
+      }
+    } catch {
+      setConversations((prev) =>
+        prev.map((item) =>
+          item.id === conversation.id
+            ? { ...item, pinned: conversation.pinned }
+            : item,
+        ),
+      );
+    }
+  };
+
+  const handleDeleteConversation = (conversation) => {
+    if (!conversation?.id || isSending || isLoadingConversation) return;
+
+    const isActive = conversation.id === conversationId;
+
+    setConversations((prev) =>
+      prev.filter((item) => item.id !== conversation.id),
+    );
+
+    if (isActive) {
+      setConversationId(null);
+      setMessages([]);
+      window.localStorage.removeItem(EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY);
+      setConversationLoadError("");
+      setHasAutoOpenedInitialConversation(true);
+    }
+  };
+
+  const handleSendMessage = async (messageText) => {
     if (isSending || isLoadingConversation) return;
     setConversationLoadError("");
 
@@ -225,7 +247,6 @@ export default function EmployeeShell() {
 
       const response = await sendConversationMessage(activeConversationId, {
         content: messageText,
-        selectedSource,
       });
 
       const updatedConversation = response?.conversation ?? null;
@@ -295,22 +316,34 @@ export default function EmployeeShell() {
   const showWelcome =
     hasAutoOpenedInitialConversation &&
     messages.length === 0 &&
+    !isBootstrapping &&
     !isLoadingConversation &&
     !isLoadingHistory;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <EmployeeSidebar
+        onTogglePinConversation={handleTogglePinConversation}
+        onDeleteConversation={handleDeleteConversation}
         conversations={conversations}
         activeConversationId={conversationId}
         onSelectConversation={handleSelectConversation}
         onNewConversation={handleNewConversation}
         isLoadingHistory={isLoadingHistory}
-        isBusy={isSending || isLoadingConversation}
+        isBusy={isSending}
       />
 
       <div className="flex flex-col flex-1 min-w-0">
-        <EmployeeNavbar />
+        <EmployeeNavbar
+          onTogglePinConversation={handleTogglePinConversation}
+          onDeleteConversation={handleDeleteConversation}
+          conversations={conversations}
+          activeConversationId={conversationId}
+          onSelectConversation={handleSelectConversation}
+          onNewConversation={handleNewConversation}
+          isLoadingHistory={isLoadingHistory}
+          isBusy={isSending}
+        />
 
         <div className="flex flex-col flex-1 min-h-0">
           <main className="flex-1 overflow-y-auto">
@@ -323,9 +356,24 @@ export default function EmployeeShell() {
                 </div>
               ) : null}
 
-              {isLoadingConversation ? (
-                <div className="flex items-center justify-center min-h-full px-6 py-10 text-sm text-muted-foreground">
-                  جاري تحميل المحادثة...
+              {isBootstrapping || isLoadingHistory || isLoadingConversation ? (
+                <div className="w-full max-w-4xl px-6 py-6 mx-auto space-y-4">
+                  <div className="h-8 rounded-2xl bg-muted animate-pulse w-44" />
+                  <div className="p-5 space-y-3 border rounded-3xl bg-card">
+                    <div className="w-3/4 h-4 rounded-xl bg-muted animate-pulse" />
+                    <div className="w-full h-4 rounded-xl bg-muted animate-pulse" />
+                    <div className="w-5/6 h-4 rounded-xl bg-muted animate-pulse" />
+                  </div>
+                  <div className="p-5 space-y-3 border rounded-3xl bg-card">
+                    <div className="w-2/3 h-4 rounded-xl bg-muted animate-pulse" />
+                    <div className="w-full h-4 rounded-xl bg-muted animate-pulse" />
+                    <div className="w-4/6 h-4 rounded-xl bg-muted animate-pulse" />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="h-20 border rounded-2xl bg-card animate-pulse" />
+                    <div className="h-20 border rounded-2xl bg-card animate-pulse" />
+                    <div className="h-20 border rounded-2xl bg-card animate-pulse" />
+                  </div>
                 </div>
               ) : showWelcome ? (
                 <div className="flex items-center justify-center min-h-full px-6 py-10">
@@ -340,7 +388,7 @@ export default function EmployeeShell() {
           <ChatInput
             onSend={handleSendMessage}
             isSending={isSending}
-            isLocked={isLoadingConversation}
+            isLocked={!isAuthenticated || isLoadingConversation}
           />
         </div>
       </div>

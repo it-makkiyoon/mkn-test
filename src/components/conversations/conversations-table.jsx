@@ -72,6 +72,7 @@ export default function ConversationsTable({
   onFlag,
   onUnflag,
   onClose,
+  onTogglePin,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
@@ -98,14 +99,19 @@ export default function ConversationsTable({
   const startResult =
     conversations.length === 0 ? 0 : (safeCurrentPage - 1) * rowsPerPage + 1;
 
-  const endResult = Math.min(safeCurrentPage * rowsPerPage, conversations.length);
+  const endResult = Math.min(
+    safeCurrentPage * rowsPerPage,
+    conversations.length,
+  );
 
   const pageIds = useMemo(
     () => paginatedConversations.map((conversation) => conversation.id),
-    [paginatedConversations]
+    [paginatedConversations],
   );
 
-  const selectedOnCurrentPage = pageIds.filter((id) => selectedIds.includes(id));
+  const selectedOnCurrentPage = pageIds.filter((id) =>
+    selectedIds.includes(id),
+  );
   const isAllCurrentPageSelected =
     pageIds.length > 0 && selectedOnCurrentPage.length === pageIds.length;
   const isSomeCurrentPageSelected =
@@ -120,7 +126,7 @@ export default function ConversationsTable({
 
   useEffect(() => {
     setSelectedIds((prev) =>
-      prev.filter((id) => conversations.some((item) => item.id === id))
+      prev.filter((id) => conversations.some((item) => item.id === id)),
     );
   }, [conversations]);
 
@@ -159,7 +165,7 @@ export default function ConversationsTable({
 
   const toggleRowSelection = (id) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -227,7 +233,7 @@ export default function ConversationsTable({
     <>
       <section className="space-y-4">
         {selectedIds.length > 0 && (
-          <div className="rounded-2xl border bg-primary/5 p-4 shadow-sm">
+          <div className="p-4 border shadow-sm rounded-2xl bg-primary/5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
                 <p className="font-semibold">
@@ -279,8 +285,8 @@ export default function ConversationsTable({
           </div>
         )}
 
-        <section className="rounded-2xl border bg-card shadow-sm">
-          <div className="border-b px-5 py-4">
+        <section className="border shadow-sm rounded-2xl bg-card">
+          <div className="px-5 py-4 border-b">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div className="space-y-1">
                 <h2 className="font-semibold">قائمة المحادثات</h2>
@@ -291,11 +297,14 @@ export default function ConversationsTable({
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="text-sm text-muted-foreground">
-                  عرض {startResult} - {endResult} من أصل {conversations.length} نتيجة
+                  عرض {startResult} - {endResult} من أصل {conversations.length}{" "}
+                  نتيجة
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">عدد الصفوف:</span>
+                  <span className="text-sm text-muted-foreground">
+                    عدد الصفوف:
+                  </span>
 
                   <Select
                     value={String(rowsPerPage)}
@@ -326,7 +335,7 @@ export default function ConversationsTable({
                       type="checkbox"
                       checked={isAllCurrentPageSelected}
                       onChange={toggleSelectAllCurrentPage}
-                      className="h-4 w-4 rounded border"
+                      className="w-4 h-4 border rounded"
                       aria-label="تحديد جميع الصفوف في الصفحة الحالية"
                     />
                   </TableHead>
@@ -352,24 +361,42 @@ export default function ConversationsTable({
                     const isSelected = selectedIds.includes(conversation.id);
 
                     return (
-                      <TableRow key={conversation.id} data-state={isSelected && "selected"}>
+                      <TableRow
+                        key={conversation.id}
+                        data-state={isSelected && "selected"}
+                      >
                         <TableCell>
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleRowSelection(conversation.id)}
-                            className="h-4 w-4 rounded border"
+                            className="w-4 h-4 border rounded"
                             aria-label={`تحديد المحادثة ${conversation.conversationNumber}`}
                           />
                         </TableCell>
 
-                        <TableCell className="font-medium">{serialNumber}</TableCell>
+                        <TableCell className="font-medium">
+                          {serialNumber}
+                        </TableCell>
                         <TableCell>{conversation.conversationNumber}</TableCell>
 
                         <TableCell>
                           <div className="max-w-[260px] space-y-1">
-                            <p className="line-clamp-2 font-medium">{conversation.title}</p>
-                            <p className="line-clamp-1 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium line-clamp-2">
+                                {conversation.title}
+                              </p>
+                              {(conversation.pinned ??
+                                conversation.is_pinned) && (
+                                <Badge
+                                  variant="secondary"
+                                  className="rounded-md shrink-0"
+                                >
+                                  مثبّتة
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs line-clamp-1 text-muted-foreground">
                               {conversation.summary}
                             </p>
                           </div>
@@ -377,7 +404,9 @@ export default function ConversationsTable({
 
                         <TableCell>
                           <div className="space-y-1">
-                            <p className="font-medium">{conversation.userName}</p>
+                            <p className="font-medium">
+                              {conversation.userName}
+                            </p>
                             <p className="text-xs text-muted-foreground">
                               {conversation.department}
                             </p>
@@ -389,7 +418,8 @@ export default function ConversationsTable({
                         <TableCell>
                           <Badge
                             variant={
-                              priorityBadgeVariants[conversation.priority] || "outline"
+                              priorityBadgeVariants[conversation.priority] ||
+                              "outline"
                             }
                           >
                             {priorityLabels[conversation.priority] ||
@@ -400,10 +430,12 @@ export default function ConversationsTable({
                         <TableCell>
                           <Badge
                             variant={
-                              statusBadgeVariants[conversation.status] || "outline"
+                              statusBadgeVariants[conversation.status] ||
+                              "outline"
                             }
                           >
-                            {statusLabels[conversation.status] || conversation.status}
+                            {statusLabels[conversation.status] ||
+                              conversation.status}
                           </Badge>
                         </TableCell>
 
@@ -424,6 +456,7 @@ export default function ConversationsTable({
                             onFlag={onFlag}
                             onUnflag={onUnflag}
                             onClose={onClose}
+                            onTogglePin={onTogglePin}
                           />
                         </TableCell>
                       </TableRow>
@@ -431,7 +464,7 @@ export default function ConversationsTable({
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={11} className="h-28 text-center">
+                    <TableCell colSpan={11} className="text-center h-28">
                       <div className="space-y-1">
                         <p className="font-medium">لا توجد محادثات مطابقة</p>
                         <p className="text-sm text-muted-foreground">
@@ -445,7 +478,7 @@ export default function ConversationsTable({
             </Table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 px-5 py-4 border-t sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
               الصفحة {safeCurrentPage} من {totalPages}
             </div>

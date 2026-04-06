@@ -10,6 +10,7 @@ export default function ConversationsTableRowActions({
   onFlag,
   onUnflag,
   onClose,
+  onTogglePin,
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -20,6 +21,16 @@ export default function ConversationsTableRowActions({
         onClick={() => onViewDetails(conversation)}
       >
         عرض التفاصيل
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-lg"
+        onClick={() => onTogglePin?.(conversation.id)}
+      >
+        {(conversation.pinned ?? conversation.is_pinned)
+          ? "إلغاء التثبيت"
+          : "تثبيت"}
       </Button>
 
       {conversation.status !== "archived" ? (
