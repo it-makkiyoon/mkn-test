@@ -18,7 +18,7 @@ const EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY =
   "makkiyoon_employee_active_conversation_id";
 
 export default function EmployeeShell() {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+  const { user, isAuthenticated, isBootstrapping } = useAuth();
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -380,7 +380,10 @@ export default function EmployeeShell() {
                   <ChatWelcome />
                 </div>
               ) : (
-                <ChatMessages messages={messages} />
+                <ChatMessages
+                  messages={messages}
+                  userName={user?.name || user?.full_name || "الموظف"}
+                />
               )}
             </div>
           </main>

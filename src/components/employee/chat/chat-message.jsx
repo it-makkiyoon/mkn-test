@@ -1,22 +1,64 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Bot, User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-export default function ChatMessage({ role, content, isPending = false }) {
+export default function ChatMessage({
+  role,
+  content,
+  isPending = false,
+  userName = "الموظف",
+}) {
   const isUser = role === "user";
+
+  const userInitials =
+    userName
+      ?.trim()
+      ?.split(/\s+/)
+      ?.slice(0, 2)
+      ?.map((part) => part.charAt(0))
+      ?.join("")
+      ?.toUpperCase() || "U";
+
+  const [displayedContent, setDisplayedContent] = useState(
+    isUser ? content : "",
+  );
+
+  useEffect(() => {
+    if (isUser || isPending) {
+      setDisplayedContent(content);
+      return;
+    }
+
+    setDisplayedContent("");
+    let index = 0;
+
+    const interval = setInterval(() => {
+      index += 2;
+      setDisplayedContent(content.slice(0, index));
+
+      if (index >= content.length) {
+        clearInterval(interval);
+      }
+    }, 12);
+
+    return () => clearInterval(interval);
+  }, [content, isUser, isPending]);
 
   if (isUser) {
     return (
       <div className="flex justify-start">
         <div className="flex items-start max-w-3xl gap-3">
           <Avatar className="mt-1 h-9 w-9 shrink-0">
-            <AvatarFallback>AY</AvatarFallback>
+            <AvatarFallback>{userInitials}</AvatarFallback>
           </Avatar>
 
           <div className="px-4 py-3 border shadow-sm rounded-3xl bg-muted">
             <div className="flex items-center gap-2 mb-1">
               <User className="w-4 h-4 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground">
-                أنت
+                {userName}
               </span>
             </div>
 
@@ -58,7 +100,7 @@ export default function ChatMessage({ role, content, isPending = false }) {
             </div>
           ) : (
             <div className="space-y-3 text-[15px] leading-7 text-foreground">
-              {content.split("\n\n").map((paragraph, index) => (
+              {displayedContent.split("\n\n").map((paragraph, index) => (
                 <p key={index} className="whitespace-pre-wrap">
                   {paragraph}
                 </p>

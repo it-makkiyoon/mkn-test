@@ -3,7 +3,10 @@
 import { useEffect, useRef } from "react";
 import ChatMessage from "./chat-message";
 
-export default function ChatMessages({ messages }) {
+export default function ChatMessages({
+  messages,
+  userName = "الموظف",
+}) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -18,6 +21,7 @@ export default function ChatMessages({ messages }) {
           role={message.role}
           content={message.content}
           isPending={message.isPending}
+          userName={userName}
         />
       ))}
 
