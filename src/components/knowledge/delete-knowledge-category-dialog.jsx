@@ -26,25 +26,25 @@ export default function DeleteKnowledgeCategoryDialog({
     }
   }, [open]);
 
-const handleDelete = async () => {
-  if (!category) return;
+  const handleDelete = async () => {
+    if (!category) return;
 
-  try {
-    setIsSubmitting(true);
-    setError("");
+    try {
+      setIsSubmitting(true);
+      setError("");
 
-    const result = await deleteCategory(category.id);
+      const result = await deleteCategory(category.id);
 
-    if (!result.success) {
-      setError(result.message || "تعذر حذف التصنيف.");
-      return;
+      if (!result?.success) {
+        setError(result.message || "تعذر حذف التصنيف.");
+        return;
+      }
+
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onOpenChange(false);
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -75,14 +75,14 @@ const handleDelete = async () => {
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-<Button
-  type="button"
-  variant="destructive"
-  onClick={handleDelete}
-  disabled={isSubmitting}
->
-  {isSubmitting ? "جارٍ الحذف..." : "حذف التصنيف"}
-</Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "جارٍ الحذف..." : "حذف التصنيف"}
+          </Button>
 
           <Button
             type="button"

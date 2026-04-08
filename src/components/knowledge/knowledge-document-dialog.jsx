@@ -80,7 +80,7 @@ export default function KnowledgeDocumentDialog({
       title: initialData?.title || "",
       fileName: initialData?.fileName || "",
       fileType: initialData?.fileType || "docx",
-      categoryId: initialData?.categoryId || fallbackCategoryId,
+      categoryId: String(initialData?.categoryId || fallbackCategoryId || ""),
       status: initialData?.status || "draft",
       chunksCount: initialData?.chunksCount ?? 0,
       fileSize: initialData?.fileSize ?? 0,
@@ -133,7 +133,7 @@ export default function KnowledgeDocumentDialog({
         ? await updateDocument(initialData?.id, payload)
         : await createDocument(payload);
 
-      if (!result.success) {
+      if (!result?.success) {
         setError(result.message || "حدث خطأ غير متوقع.");
         return;
       }
@@ -255,7 +255,7 @@ export default function KnowledgeDocumentDialog({
               </SelectTrigger>
               <SelectContent>
                 {categoriesWithCounts.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
+                  <SelectItem key={item.id} value={String(item.id)}>
                     {item.name}
                     {!item.isActive ? " (مخفي)" : ""}
                   </SelectItem>
@@ -264,71 +264,77 @@ export default function KnowledgeDocumentDialog({
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label>الحالة الحالية</Label>
-            <Select
-              value={form.status}
-              onValueChange={(value) =>
-                setForm((prev) => ({
-                  ...prev,
-                  status: value,
-                  chunksCount:
-                    value === "synced" && !prev.chunksCount
-                      ? 12
-                      : prev.chunksCount,
-                  errorMessage: value !== "failed" ? "" : prev.errorMessage,
-                }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="اختر الحالة" />
-              </SelectTrigger>
-              <SelectContent>
-                {DOCUMENT_STATUSES.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+{isEditMode ? (
+  <div className="space-y-2">
+    <Label>الحالة الحالية</Label>
+    <Select
+      value={form.status}
+      onValueChange={(value) =>
+        setForm((prev) => ({
+          ...prev,
+          status: value,
+          chunksCount:
+            value === "synced" && !prev.chunksCount
+              ? 12
+              : prev.chunksCount,
+          errorMessage: value !== "failed" ? "" : prev.errorMessage,
+        }))
+      }
+    >
+      <SelectTrigger>
+        <SelectValue placeholder="اختر الحالة" />
+      </SelectTrigger>
+      <SelectContent>
+        {DOCUMENT_STATUSES.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="document-file-size">حجم الملف (Byte)</Label>
-            <Input
-              id="document-file-size"
-              type="number"
-              dir="ltr"
-              value={form.fileSize}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  fileSize: event.target.value,
-                }))
-              }
-              placeholder="248000"
-            />
-          </div>
+{isEditMode ? (
+  <div className="space-y-2">
+    <Label htmlFor="document-file-size">حجم الملف (Byte)</Label>
+    <Input
+      id="document-file-size"
+      type="number"
+      dir="ltr"
+      value={form.fileSize}
+      onChange={(event) =>
+        setForm((prev) => ({
+          ...prev,
+          fileSize: event.target.value,
+        }))
+      }
+      placeholder="248000"
+    />
+  </div>
+) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="document-chunks">عدد الـ Chunks</Label>
-            <Input
-              id="document-chunks"
-              type="number"
-              dir="ltr"
-              value={form.chunksCount}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  chunksCount: event.target.value,
-                }))
-              }
-              placeholder="42"
-              disabled={form.status !== "synced"}
-            />
-          </div>
+{isEditMode ? (
+  <div className="space-y-2">
+    <Label htmlFor="document-chunks">عدد الـ Chunks</Label>
+    <Input
+      id="document-chunks"
+      type="number"
+      dir="ltr"
+      value={form.chunksCount}
+      onChange={(event) =>
+        setForm((prev) => ({
+          ...prev,
+          chunksCount: event.target.value,
+        }))
+      }
+      placeholder="42"
+      disabled={form.status !== "synced"}
+    />
+  </div>
+) : null}
 
-          {form.status === "failed" ? (
+          {isEditMode && form.status === "failed" ? (
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="document-error-message">رسالة الخطأ</Label>
               <Input

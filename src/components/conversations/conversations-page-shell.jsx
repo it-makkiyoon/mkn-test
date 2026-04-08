@@ -16,6 +16,7 @@ export default function ConversationsPageShell({
 }) {
   const {
     conversations,
+    fetchConversationDetails,
     archiveConversation,
     unarchiveConversation,
     flagConversation,
@@ -27,6 +28,27 @@ export default function ConversationsPageShell({
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
 
+  const getConversationType = (conversation) =>
+    conversation.type ||
+    conversation.channel ||
+    conversation.source ||
+    conversation.category ||
+    "غير محدد";
+
+      const availableTypes = useMemo(() => {
+    const uniqueTypes = new Set();
+
+    conversations.forEach((conversation) => {
+      const type = getConversationType(conversation);
+
+      if (type) {
+        uniqueTypes.add(type);
+      }
+    });
+
+    return Array.from(uniqueTypes);
+  }, [conversations]);
+  
   const filteredConversations = useMemo(() => {
     return conversations.filter((conversation) => {
       const matchesRouteFilter =
@@ -48,7 +70,9 @@ export default function ConversationsPageShell({
               .includes(normalizedSearch);
 
       const matchesType =
-        typeFilter === "all" ? true : conversation.type === typeFilter;
+        typeFilter === "all"
+          ? true
+          : getConversationType(conversation) === typeFilter;
 
       return matchesRouteFilter && matchesSearch && matchesType;
     });
@@ -67,10 +91,12 @@ export default function ConversationsPageShell({
         onSearchChange={setSearchTerm}
         typeFilter={typeFilter}
         onTypeFilterChange={setTypeFilter}
+        typeOptions={availableTypes}
       />
 
       <ConversationsTable
         conversations={filteredConversations}
+        onFetchDetails={fetchConversationDetails}
         onArchive={archiveConversation}
         onUnarchive={unarchiveConversation}
         onFlag={flagConversation}

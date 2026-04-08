@@ -55,8 +55,7 @@ export default function KnowledgeSourceDialog({
 
     setForm({
       name: initialData?.name || "",
-      sourceType:
-        initialData?.sourceType?.toLowerCase?.() || "manual_upload",
+      sourceType: initialData?.sourceType?.toLowerCase?.() || "manual_upload",
       status: initialData?.status || "connected",
     });
 
@@ -91,7 +90,7 @@ export default function KnowledgeSourceDialog({
         ? await updateDataSource(initialData?.id, payload)
         : await createDataSource(payload);
 
-      if (!result.success) {
+      if (!result?.success) {
         setError(result.message || "حدث خطأ غير متوقع.");
         return;
       }
@@ -150,29 +149,31 @@ export default function KnowledgeSourceDialog({
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label>الحالة</Label>
-            <Select
-              value={form.status}
-              onValueChange={(value) =>
-                setForm((prev) => ({
-                  ...prev,
-                  status: value,
-                }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="اختر الحالة" />
-              </SelectTrigger>
-              <SelectContent>
-                {SOURCE_STATUSES.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {isEditMode ? (
+            <div className="space-y-2">
+              <Label>الحالة</Label>
+              <Select
+                value={form.status}
+                onValueChange={(value) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    status: value,
+                  }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الحالة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SOURCE_STATUSES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           {error ? (
             <div className="px-4 py-3 text-sm text-red-700 border border-red-200 rounded-2xl bg-red-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
@@ -182,11 +183,7 @@ export default function KnowledgeSourceDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-          >
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting ? "جارٍ الحفظ..." : submitLabel}
           </Button>
 

@@ -24,11 +24,16 @@ const tabs = [
     href: "/conversations/flagged",
     filter: "flagged",
   },
+  {
+    label: "المغلقة",
+    href: "/conversations/closed",
+    filter: "closed",
+  },
 ];
 
 export default function ConversationsTabs({ activeFilter }) {
   return (
-    <section className="rounded-2xl border bg-card p-3 shadow-sm">
+    <section className="p-3 border shadow-sm rounded-2xl bg-card">
       <div className="flex flex-wrap gap-2">
         {tabs.map((tab) => {
           const isActive = tab.filter === activeFilter;

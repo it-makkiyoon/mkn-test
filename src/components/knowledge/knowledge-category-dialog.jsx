@@ -63,32 +63,36 @@ export default function KnowledgeCategoryDialog({
     return isEditMode ? "حفظ التعديلات" : "إضافة التصنيف";
   }, [isEditMode]);
 
-const handleSubmit = async () => {
-  try {
-    setIsSubmitting(true);
-    setError("");
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+      setError("");
+      if (!form.name.trim()) {
+        setError("اسم التصنيف مطلوب.");
+        return;
+      }
 
-    const payload = {
-      name: form.name,
-      slug: form.slug || buildSlug(form.name),
-      description: form.description,
-      isActive: form.isActive,
-    };
+      const payload = {
+        name: form.name,
+        slug: form.slug || buildSlug(form.name),
+        description: form.description,
+        isActive: form.isActive,
+      };
 
-    const result = isEditMode
-      ? await updateCategory(initialData?.id, payload)
-      : await createCategory(payload);
+      const result = isEditMode
+        ? await updateCategory(initialData?.id, payload)
+        : await createCategory(payload);
 
-    if (!result.success) {
-      setError(result.message || "حدث خطأ غير متوقع.");
-      return;
+      if (!result?.success) {
+        setError(result.message || "حدث خطأ غير متوقع.");
+        return;
+      }
+
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onOpenChange(false);
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -177,9 +181,9 @@ const handleSubmit = async () => {
         </div>
 
         <DialogFooter className="gap-2 sm:justify-start">
-<Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-  {isSubmitting ? "جارٍ الحفظ..." : submitLabel}
-</Button>
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? "جارٍ الحفظ..." : submitLabel}
+          </Button>
 
           <Button
             type="button"

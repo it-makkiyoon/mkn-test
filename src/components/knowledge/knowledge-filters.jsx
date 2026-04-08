@@ -99,7 +99,7 @@ export default function KnowledgeFilters({
                 <SelectContent>
                   <SelectItem value="all">كل التصنيفات</SelectItem>
                   {categories.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
+                    <SelectItem key={item.id} value={String(item.id)}>
                       {item.name}
                     </SelectItem>
                   ))}

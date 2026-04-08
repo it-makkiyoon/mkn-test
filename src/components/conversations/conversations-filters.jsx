@@ -15,12 +15,13 @@ export default function ConversationsFilters({
   onSearchChange,
   typeFilter,
   onTypeFilterChange,
+  typeOptions = [],
 }) {
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm">
+    <section className="p-4 border shadow-sm rounded-2xl bg-card">
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none right-3 top-1/2 text-muted-foreground" />
           <Input
             value={searchTerm}
             onChange={(event) => onSearchChange(event.target.value)}
@@ -35,12 +36,12 @@ export default function ConversationsFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">جميع الأنواع</SelectItem>
-            <SelectItem value="استفسار عام">استفسار عام</SelectItem>
-            <SelectItem value="استفسار داخلي">استفسار داخلي</SelectItem>
-            <SelectItem value="استعلام مستندي">استعلام مستندي</SelectItem>
-            <SelectItem value="طلب داخلي">طلب داخلي</SelectItem>
-            <SelectItem value="دعم تقني">دعم تقني</SelectItem>
-            <SelectItem value="مراجعة جودة">مراجعة جودة</SelectItem>
+
+            {typeOptions.map((type) => (
+              <SelectItem key={type} value={type}>
+                {type}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

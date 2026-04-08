@@ -4,6 +4,7 @@ import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-d
 import DeleteKnowledgeCategoryDialog from "@/components/knowledge/delete-knowledge-category-dialog";
 import KnowledgeSourceDialog from "@/components/knowledge/knowledge-source-dialog";
 import DeleteKnowledgeSourceDialog from "@/components/knowledge/delete-knowledge-source-dialog";
+import DeleteKnowledgeItemsDialog from "@/components/knowledge/delete-knowledge-items-dialog";
 import { useEffect, useMemo, useState } from "react";
 import {
   MoreHorizontal,
@@ -40,6 +41,14 @@ function formatDate(value) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
+}
+
+function formatOpenAIManagedChunks(value) {
+  if (value === null || value === undefined || Number(value) === 0) {
+    return "—";
+  }
+
+  return value;
 }
 
 function getDocumentStatusLabel(status) {
@@ -216,6 +225,8 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
   const [isSourceDeleteDialogOpen, setIsSourceDeleteDialogOpen] =
     useState(false);
   const [selectedSource, setSelectedSource] = useState(null);
+  const [isDeleteItemsDialogOpen, setIsDeleteItemsDialogOpen] = useState(false);
+  const [documentIdsToDelete, setDocumentIdsToDelete] = useState([]);
 
   useEffect(() => {
     if (view !== "documents") {
@@ -281,30 +292,6 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
     setSelectedIds((prev) => prev.filter((item) => item !== id));
   };
 
-  const handleDeleteSelected = async () => {
-    if (selectedIds.length === 0) return;
-
-    try {
-      setIsBulkDeleting(true);
-      const result = await deleteDocuments(selectedIds);
-
-      if (result?.success) {
-        setSelectedIds([]);
-      }
-    } finally {
-      setIsBulkDeleting(false);
-    }
-  };
-
-  const handleDeleteDocument = async (documentId) => {
-    try {
-      setDocumentActionLoadingId(documentId);
-      await deleteDocument(documentId);
-    } finally {
-      setDocumentActionLoadingId(null);
-    }
-  };
-
   const handleResyncDocument = async (documentId) => {
     try {
       setDocumentActionLoadingId(documentId);
@@ -348,7 +335,10 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleDeleteSelected}
+              onClick={() => {
+                setDocumentIdsToDelete(selectedIds);
+                setIsDeleteItemsDialogOpen(true);
+              }}
               disabled={selectedIds.length === 0 || isBulkDeleting}
             >
               {isBulkDeleting ? "جارٍ الحذف..." : "حذف المحدد"}
@@ -376,7 +366,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 <th className="px-4 py-3 font-medium text-right">الحالة</th>
                 <th className="px-4 py-3 font-medium text-right">RAG</th>
                 <th className="px-4 py-3 font-medium text-right">آخر تحديث</th>
-                <th className="px-4 py-3 font-medium text-right">Chunks</th>
+                <th className="px-4 py-3 font-medium text-right">
+                  Chunks (OpenAI)
+                </th>
                 <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
               </tr>
             </thead>
@@ -439,7 +431,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
 
                     <td className="px-4 py-3">{formatDate(item.updatedAt)}</td>
                     <td className="px-4 py-3 font-medium">
-                      {item.chunksCount ?? "—"}
+                      {formatOpenAIManagedChunks(item.chunksCount)}
                     </td>
                     <td className="px-4 py-3">
                       <DropdownMenu>
@@ -484,8 +476,15 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                           </DropdownMenuItem>
 
                           <DropdownMenuItem
-                            disabled={documentActionLoadingId === item.id}
-                            onClick={() => handleDeleteDocument(item.id)}
+                            disabled={
+                              documentActionLoadingId === item.id ||
+                              (isDeleteItemsDialogOpen &&
+                                documentIdsToDelete.includes(item.id))
+                            }
+                            onClick={() => {
+                              setDocumentIdsToDelete([item.id]);
+                              setIsDeleteItemsDialogOpen(true);
+                            }}
                             className="text-red-600 focus:text-red-600"
                           >
                             <Trash2 className="w-4 h-4 ml-2" />
@@ -500,6 +499,49 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
             </tbody>
           </table>
         </TableWrapper>
+
+        <DeleteKnowledgeItemsDialog
+          open={isDeleteItemsDialogOpen}
+          onOpenChange={(open) => {
+            setIsDeleteItemsDialogOpen(open);
+            if (!open) {
+              setDocumentIdsToDelete([]);
+            }
+          }}
+          count={documentIdsToDelete.length}
+          onConfirm={async () => {
+            if (documentIdsToDelete.length === 0) return;
+
+            try {
+              if (documentIdsToDelete.length === 1) {
+                setDocumentActionLoadingId(documentIdsToDelete[0]);
+                const result = await deleteDocument(documentIdsToDelete[0]);
+
+                if (result?.success) {
+                  setSelectedIds((prev) =>
+                    prev.filter((id) => !documentIdsToDelete.includes(id)),
+                  );
+                  setIsDeleteItemsDialogOpen(false);
+                  setDocumentIdsToDelete([]);
+                }
+              } else {
+                setIsBulkDeleting(true);
+                const result = await deleteDocuments(documentIdsToDelete);
+
+                if (result?.success) {
+                  setSelectedIds((prev) =>
+                    prev.filter((id) => !documentIdsToDelete.includes(id)),
+                  );
+                  setIsDeleteItemsDialogOpen(false);
+                  setDocumentIdsToDelete([]);
+                }
+              }
+            } finally {
+              setIsBulkDeleting(false);
+              setDocumentActionLoadingId(null);
+            }
+          }}
+        />
       </div>
     );
   }
@@ -785,7 +827,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
               <th className="px-4 py-3 font-medium text-right">نوع العملية</th>
               <th className="px-4 py-3 font-medium text-right">الحالة</th>
               <th className="px-4 py-3 font-medium text-right">
-                Chunks الناتجة
+                Chunks (OpenAI)
               </th>
               <th className="px-4 py-3 font-medium text-right">وقت البدء</th>
               <th className="px-4 py-3 font-medium text-right">وقت الانتهاء</th>
@@ -807,7 +849,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                   </div>
                 </td>
 
-                <td className="px-4 py-3">{item.categoryName}</td>
+                <td className="px-4 py-3">{item.categoryName || "—"}</td>
 
                 <td className="px-4 py-3">
                   {item.operationType === "re_sync"
@@ -822,7 +864,9 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                   />
                 </td>
 
-                <td className="px-4 py-3 font-medium">{item.chunksCreated}</td>
+                <td className="px-4 py-3 font-medium">
+                  {formatOpenAIManagedChunks(item.chunksCreated)}
+                </td>
                 <td className="px-4 py-3">{formatDate(item.startedAt)}</td>
                 <td className="px-4 py-3">{formatDate(item.completedAt)}</td>
 

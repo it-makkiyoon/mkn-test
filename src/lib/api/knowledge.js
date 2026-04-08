@@ -178,13 +178,16 @@ export async function fetchKnowledgeDocuments(params = {}) {
 export async function createKnowledgeDocument(payload) {
   await getCsrfCookie();
 
-  const formData = new FormData();
-  formData.append("title", payload.title);
-  formData.append("category_id", payload.categoryId);
+const formData = new FormData();
+formData.append("title", payload.title);
 
-  if (payload.file) {
-    formData.append("file", payload.file);
-  }
+if (payload.categoryId !== undefined && payload.categoryId !== null && payload.categoryId !== "") {
+  formData.append("category_id", payload.categoryId);
+}
+
+if (payload.file) {
+  formData.append("file", payload.file);
+}
 
   const response = await apiClient.post(
     API_ENDPOINTS.knowledge.documents.store,
@@ -207,14 +210,24 @@ export async function createKnowledgeDocument(payload) {
 export async function updateKnowledgeDocument(id, payload) {
   await getCsrfCookie();
 
-  const response = await apiClient.put(
-    API_ENDPOINTS.knowledge.documents.update(id),
-    {
-      title: payload.title,
-      category_id: payload.categoryId,
-      status: payload.status,
-    },
-  );
+const requestPayload = {};
+
+if (payload.title !== undefined) {
+  requestPayload.title = payload.title;
+}
+
+if (payload.categoryId !== undefined && payload.categoryId !== null && payload.categoryId !== "") {
+  requestPayload.category_id = payload.categoryId;
+}
+
+if (payload.status !== undefined && payload.status !== null && payload.status !== "") {
+  requestPayload.status = payload.status;
+}
+
+const response = await apiClient.put(
+  API_ENDPOINTS.knowledge.documents.update(id),
+  requestPayload,
+);
 
   const data = extractPayload(response);
 

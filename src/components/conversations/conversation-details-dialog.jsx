@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,20 +25,16 @@ const statusBadgeVariants = {
   closed: "outline",
 };
 
-const priorityLabels = {
-  low: "منخفضة",
-  medium: "متوسطة",
-  high: "مرتفعة",
-};
-
-const priorityBadgeVariants = {
-  low: "secondary",
-  medium: "outline",
-  high: "destructive",
-};
-
 function formatDateTime(value) {
-  return new Date(value).toLocaleString("ar-SA", {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleString("ar-SA", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -46,10 +43,27 @@ function formatDateTime(value) {
   });
 }
 
+function normalizeMessages(conversation) {
+  if (Array.isArray(conversation?.messages)) {
+    return conversation.messages;
+  }
+
+  if (Array.isArray(conversation?.message_history)) {
+    return conversation.message_history;
+  }
+
+  if (Array.isArray(conversation?.chat_messages)) {
+    return conversation.chat_messages;
+  }
+
+  return [];
+}
+
 export default function ConversationDetailsDialog({
   conversation,
   open,
   onOpenChange,
+  isLoading = false,
   onArchive,
   onUnarchive,
   onFlag,
@@ -58,94 +72,157 @@ export default function ConversationDetailsDialog({
 }) {
   if (!conversation) return null;
 
+  const messages = normalizeMessages(conversation);
+
+  const isFlagged =
+    conversation.isFlagged ??
+    conversation.is_flagged ??
+    conversation.status === "flagged" ??
+    false;
+
+  const summary =
+    conversation.summary ||
+    conversation.preview ||
+    "لا يوجد ملخص متاح لهذه المحادثة حالياً.";
+
+  const displayTitle = conversation.title || "بدون عنوان";
+
+  const displayConversationNumber =
+    conversation.conversationNumber ||
+    conversation.conversation_number ||
+    conversation.id ||
+    "—";
+
+  const displayUser =
+    conversation.userName ||
+    conversation.user_name ||
+    conversation.user?.name ||
+    conversation.customer_name ||
+    "—";
+
+  const displayDepartment =
+    conversation.department ||
+    conversation.department_name ||
+    conversation.department?.name ||
+    "—";
+
+  const displayType =
+    conversation.type || conversation.channel || conversation.source || "—";
+
+  const createdAt =
+    conversation.startedAt ||
+    conversation.started_at ||
+    conversation.createdAt ||
+    conversation.created_at ||
+    null;
+
+  const updatedAt =
+    conversation.lastMessageAt ||
+    conversation.last_message_at ||
+    conversation.updatedAt ||
+    conversation.updated_at ||
+    createdAt;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-hidden rounded-2xl p-0 sm:max-w-5xl">
-        <div className="flex h-full flex-col">
-          <DialogHeader className="border-b px-6 py-5 text-right">
+        <div className="flex flex-col h-full">
+          <DialogHeader className="px-6 py-5 text-right border-b">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <DialogTitle className="text-xl font-semibold">
-                  {conversation.title}
-                </DialogTitle>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogTitle className="text-xl font-semibold">
+                    {displayTitle}
+                  </DialogTitle>
 
-                <Badge variant={statusBadgeVariants[conversation.status] || "outline"}>
-                  {statusLabels[conversation.status] || conversation.status}
-                </Badge>
+                  <Badge
+                    variant={
+                      statusBadgeVariants[conversation.status] || "outline"
+                    }
+                  >
+                    {statusLabels[conversation.status] ||
+                      conversation.status ||
+                      "—"}
+                  </Badge>
 
-                <Badge
-                  variant={
-                    priorityBadgeVariants[conversation.priority] || "outline"
-                  }
-                >
-                  أولوية {priorityLabels[conversation.priority] || conversation.priority}
-                </Badge>
+                  {isFlagged && <Badge variant="outline">للمراجعة</Badge>}
+
+                  {(conversation.priority || conversation.priority_level) && (
+                    <Badge variant="secondary">
+                      {conversation.priority || conversation.priority_level}
+                    </Badge>
+                  )}
+                </div>
               </div>
 
-              <DialogDescription className="text-right text-sm">
-                {conversation.conversationNumber} • {conversation.userName} •{" "}
-                {conversation.department}
+              <DialogDescription className="text-sm text-right">
+                {displayConversationNumber} • {displayUser} •{" "}
+                {displayDepartment}
               </DialogDescription>
             </div>
           </DialogHeader>
 
-          <div className="grid max-h-[calc(90vh-96px)] gap-6 overflow-y-auto px-6 py-5 lg:grid-cols-[320px_1fr]">
+          <div className="grid max-h-[calc(90vh-96px)] gap-6 overflow-hidden px-6 py-5 lg:grid-cols-[320px_1fr]">
             {/* Side Info */}
             <div className="space-y-4">
-              <div className="rounded-2xl border bg-muted/30 p-4">
-                <h3 className="mb-3 font-semibold">معلومات المحادثة</h3>
+              <div className="p-4 border rounded-2xl bg-muted/30">
+                <h3 className="mb-3 font-semibold text-right">
+                  معلومات المحادثة
+                </h3>
 
                 <div className="space-y-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">رقم المحادثة</span>
-                    <span className="font-medium">{conversation.conversationNumber}</span>
+                    <span className="font-medium">
+                      {displayConversationNumber}
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">المستخدم</span>
-                    <span className="font-medium">{conversation.userName}</span>
+                    <span className="font-medium">{displayUser}</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">القسم</span>
-                    <span className="font-medium">{conversation.department}</span>
+                    <span className="font-medium">{displayDepartment}</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">النوع</span>
-                    <span className="font-medium">{conversation.type}</span>
+                    <span className="font-medium">{displayType}</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">عدد الرسائل</span>
-                    <span className="font-medium">{conversation.messages.length}</span>
+                    <span className="font-medium">{messages.length}</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">بداية الجلسة</span>
                     <span className="text-xs font-medium">
-                      {formatDateTime(conversation.startedAt)}
+                      {formatDateTime(createdAt)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">آخر تحديث</span>
                     <span className="text-xs font-medium">
-                      {formatDateTime(conversation.lastMessageAt)}
+                      {formatDateTime(updatedAt)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border bg-card p-4">
-                <h3 className="mb-2 font-semibold">ملخص المحادثة</h3>
+              <div className="p-4 border rounded-2xl bg-card">
+                <h3 className="mb-2 font-semibold text-right">ملخص المحادثة</h3>
                 <p className="text-sm leading-7 text-muted-foreground">
-                  {conversation.summary}
+                  {summary}
                 </p>
               </div>
 
-              <div className="rounded-2xl border bg-card p-4">
-                <h3 className="mb-3 font-semibold">إجراءات سريعة</h3>
+              <div className="p-4 border rounded-2xl bg-card">
+                <h3 className="mb-3 font-semibold text-right">إجراءات سريعة</h3>
 
                 <div className="flex flex-wrap gap-2">
                   {conversation.status !== "archived" ? (
@@ -166,7 +243,7 @@ export default function ConversationDetailsDialog({
                     </Button>
                   )}
 
-                  {!conversation.isFlagged ? (
+                  {!isFlagged ? (
                     <Button
                       variant="outline"
                       size="sm"
@@ -186,7 +263,7 @@ export default function ConversationDetailsDialog({
 
                   {conversation.status !== "closed" && (
                     <Button
-                      variant="ghost"
+                      variant="destructive"
                       size="sm"
                       onClick={() => onClose(conversation.id)}
                     >
@@ -198,42 +275,78 @@ export default function ConversationDetailsDialog({
             </div>
 
             {/* Messages */}
-            <div className="space-y-4">
-              <div className="rounded-2xl border bg-card p-4 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
+            <div className="min-h-0 space-y-4">
+              <div className="flex flex-col h-full min-h-0 p-4 border shadow-sm rounded-2xl bg-card">
+                <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold">سجل الرسائل</h3>
                   <span className="text-sm text-muted-foreground">
-                    {conversation.messages.length} رسائل
+                    {messages.length} رسائل
                   </span>
                 </div>
 
-                <div className="space-y-3">
-                  {conversation.messages.map((message) => {
-                    const isUser = message.role === "user";
-
-                    return (
-                      <div
-                        key={message.id}
-                        className={`flex ${isUser ? "justify-start" : "justify-end"}`}
-                      >
-                        <div
-                          className={`max-w-[85%] rounded-2xl border px-4 py-3 shadow-sm ${
-                            isUser
-                              ? "bg-muted/40"
-                              : "bg-primary/10 text-foreground"
-                          }`}
-                        >
-                          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>{isUser ? "المستخدم" : "المساعد الذكي"}</span>
-                            <span>•</span>
-                            <span>{formatDateTime(message.createdAt)}</span>
-                          </div>
-
-                          <p className="text-sm leading-7">{message.content}</p>
-                        </div>
+                                <div className="flex-1 min-h-0 pr-1 overflow-y-auto">
+                  {isLoading ? (
+                    <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-muted/20 p-6">
+                      <div className="flex items-center gap-3 px-4 py-2 border rounded-full shadow-sm bg-background">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="text-sm font-medium">
+                          جاري تحميل تفاصيل المحادثة...
+                        </span>
                       </div>
-                    );
-                  })}
+                    </div>
+                  ) : messages.length > 0 ? (
+                    <div className="space-y-3">
+                      {messages.map((message, index) => {
+                        const senderType =
+                          message.role ||
+                          message.sender_type ||
+                          message.sender ||
+                          "user";
+
+                        const isUser =
+                          senderType === "user" || senderType === "customer";
+
+                        const messageTime =
+                          message.createdAt ||
+                          message.created_at ||
+                          message.timestamp ||
+                          null;
+
+                        const messageContent =
+                          message.content ||
+                          message.body ||
+                          message.message ||
+                          "—";
+
+                        return (
+                          <div
+                            key={message.id || index}
+                            className="flex justify-start"
+                          >
+                            <div
+                              className={`max-w-[85%] rounded-2xl border px-4 py-3 shadow-sm ${
+                                isUser
+                                  ? "bg-primary/10 text-foreground"
+                                  : "bg-muted/40"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 mb-2 text-xs text-muted-foreground">
+                                <span>{isUser ? "المستخدم" : "المساعد الذكي"}</span>
+                                <span>•</span>
+                                <span>{formatDateTime(messageTime)}</span>
+                              </div>
+
+                              <p className="text-sm leading-7">{messageContent}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-6 text-sm text-center border border-dashed rounded-2xl text-muted-foreground">
+                      لا توجد رسائل متاحة لعرضها في هذه المحادثة حالياً.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

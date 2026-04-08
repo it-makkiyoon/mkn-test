@@ -9,11 +9,7 @@ import {
   useState,
 } from "react";
 
-import {
-  knowledgeItems as initialKnowledgeItems,
-  knowledgeDataSources as initialKnowledgeDataSources,
-  knowledgeSyncLogs as initialKnowledgeSyncLogs,
-} from "@/lib/mock/knowledge-base-data";
+// Runtime-first: no mock bootstrap imports
 
 import {
   fetchKnowledgeCategories,
@@ -37,15 +33,31 @@ import {
 
 const KnowledgeContext = createContext(null);
 
+function isKnowledgeDocument(item) {
+  if (!item || typeof item !== "object") return false;
+
+  if (item.type === "document") return true;
+  if (item.kind === "document") return true;
+
+  // Runtime-first fallback:
+  // real documents usually have one or more of these fields
+  if ("fileType" in item) return true;
+  if ("file_type" in item) return true;
+  if ("chunksCount" in item) return true;
+  if ("chunks_count" in item) return true;
+  if ("categoryId" in item) return true;
+  if ("category_id" in item) return true;
+  if ("sourceId" in item) return true;
+  if ("source_id" in item) return true;
+
+  return false;
+}
+
 function KnowledgeProvider({ children }) {
-  const [knowledgeItems, setKnowledgeItems] = useState(initialKnowledgeItems);
+  const [knowledgeItems, setKnowledgeItems] = useState([]);
   const [knowledgeCategories, setKnowledgeCategories] = useState([]);
-  const [knowledgeDataSources, setKnowledgeDataSources] = useState(
-    initialKnowledgeDataSources,
-  );
-  const [knowledgeSyncLogs, setKnowledgeSyncLogs] = useState(
-    initialKnowledgeSyncLogs,
-  );
+  const [knowledgeDataSources, setKnowledgeDataSources] = useState([]);
+  const [knowledgeSyncLogs, setKnowledgeSyncLogs] = useState([]);
 
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
@@ -136,14 +148,16 @@ function KnowledgeProvider({ children }) {
 
       const result = await createKnowledgeDocument(payload);
 
-      setKnowledgeItems((prev) => [result.item, ...prev]);
-      setTimeout(() => {
-        loadDocuments();
-      }, 3000);
+      if (result?.item) {
+        setKnowledgeItems((prev) => [result.item, ...prev]);
+      }
+
+      await loadDocuments();
+      await loadSyncLogs();
 
       return {
         success: true,
-        document: result.item,
+        document: result?.item ?? null,
       };
     } catch (error) {
       const message = error?.response?.data?.message || "تعذر إنشاء المستند.";
@@ -161,13 +175,18 @@ function KnowledgeProvider({ children }) {
 
       const result = await updateKnowledgeDocument(id, payload);
 
-      setKnowledgeItems((prev) =>
-        prev.map((item) => (item.id === id ? result.item : item)),
-      );
+      if (result?.item) {
+        setKnowledgeItems((prev) =>
+          prev.map((item) => (item.id === id ? result.item : item)),
+        );
+      }
+
+      await loadDocuments();
+      await loadSyncLogs();
 
       return {
         success: true,
-        document: result.item,
+        document: result?.item ?? null,
       };
     } catch (error) {
       const message = error?.response?.data?.message || "تعذر تحديث المستند.";
@@ -192,6 +211,9 @@ function KnowledgeProvider({ children }) {
       setKnowledgeSyncLogs((prev) =>
         prev.filter((log) => log.documentId !== documentId),
       );
+
+      await loadDocuments();
+      await loadSyncLogs();
 
       return { success: true };
     } catch (error) {
@@ -218,6 +240,9 @@ function KnowledgeProvider({ children }) {
         prev.filter((log) => !documentIds.includes(log.documentId)),
       );
 
+      await loadDocuments();
+      await loadSyncLogs();
+
       return { success: true };
     } catch (error) {
       const message =
@@ -236,17 +261,14 @@ function KnowledgeProvider({ children }) {
 
       const result = await resyncKnowledgeDocument(documentId);
 
-      if (result.item) {
+      if (result?.item) {
         setKnowledgeItems((prev) =>
           prev.map((item) => (item.id === documentId ? result.item : item)),
         );
-      } else {
-        await loadDocuments();
       }
 
-      setTimeout(() => {
-        loadDocuments();
-      }, 3000);
+      await loadDocuments();
+      await loadSyncLogs();
 
       return {
         success: true,
@@ -272,11 +294,15 @@ function KnowledgeProvider({ children }) {
 
       const result = await createKnowledgeCategory(payload);
 
-      setKnowledgeCategories((prev) => [result.item, ...prev]);
+      if (result?.item) {
+        setKnowledgeCategories((prev) => [result.item, ...prev]);
+      }
+
+      await loadCategories();
 
       return {
         success: true,
-        category: result.item,
+        category: result?.item ?? null,
       };
     } catch (error) {
       const message = error?.response?.data?.message || "تعذر إنشاء التصنيف.";
@@ -294,13 +320,17 @@ function KnowledgeProvider({ children }) {
 
       const result = await updateKnowledgeCategory(categoryId, payload);
 
-      setKnowledgeCategories((prev) =>
-        prev.map((item) => (item.id === categoryId ? result.item : item)),
-      );
+      if (result?.item) {
+        setKnowledgeCategories((prev) =>
+          prev.map((item) => (item.id === categoryId ? result.item : item)),
+        );
+      }
+
+      await loadCategories();
 
       return {
         success: true,
-        category: result.item,
+        category: result?.item ?? null,
       };
     } catch (error) {
       const message = error?.response?.data?.message || "تعذر تحديث التصنيف.";
@@ -321,6 +351,9 @@ function KnowledgeProvider({ children }) {
       setKnowledgeCategories((prev) =>
         prev.filter((item) => item.id !== categoryId),
       );
+
+      await loadCategories();
+      await loadDocuments();
 
       return {
         success: true,
@@ -369,11 +402,15 @@ function KnowledgeProvider({ children }) {
 
       const result = await createKnowledgeSource(payload);
 
-      setKnowledgeDataSources((prev) => [result.item, ...prev]);
+      if (result?.item) {
+        setKnowledgeDataSources((prev) => [result.item, ...prev]);
+      }
+
+      await loadSources();
 
       return {
         success: true,
-        source: result.item,
+        source: result?.item ?? null,
       };
     } catch (error) {
       const message =
@@ -392,13 +429,17 @@ function KnowledgeProvider({ children }) {
 
       const result = await updateKnowledgeSource(sourceId, payload);
 
-      setKnowledgeDataSources((prev) =>
-        prev.map((item) => (item.id === sourceId ? result.item : item)),
-      );
+      if (result?.item) {
+        setKnowledgeDataSources((prev) =>
+          prev.map((item) => (item.id === sourceId ? result.item : item)),
+        );
+      }
+
+      await loadSources();
 
       return {
         success: true,
-        source: result.item,
+        source: result?.item ?? null,
       };
     } catch (error) {
       const message =
@@ -421,6 +462,9 @@ function KnowledgeProvider({ children }) {
         prev.filter((item) => item.id !== sourceId),
       );
 
+      await loadSources();
+      await loadDocuments();
+
       return {
         success: true,
       };
@@ -441,13 +485,14 @@ function KnowledgeProvider({ children }) {
 
       const result = await updateKnowledgeSourceStatus(sourceId, status);
 
-      if (result.item) {
+      if (result?.item) {
         setKnowledgeDataSources((prev) =>
           prev.map((item) => (item.id === sourceId ? result.item : item)),
         );
-      } else {
-        await loadSources();
       }
+
+      await loadSources();
+      await loadDocuments();
 
       return { success: true };
     } catch (error) {
@@ -462,58 +507,91 @@ function KnowledgeProvider({ children }) {
   };
 
   const documents = useMemo(
-    () => knowledgeItems.filter((item) => item.type === "document"),
+    () => knowledgeItems.filter((item) => isKnowledgeDocument(item)),
     [knowledgeItems],
   );
 
   const categoriesWithCounts = useMemo(() => {
     return knowledgeCategories.map((category) => {
-      const fallbackDocumentsCount = documents.filter(
-        (doc) => doc.categoryId === category.id,
-      ).length;
+      const categoryId = category.id;
 
-      const fallbackSyncedDocumentsCount = documents.filter(
-        (doc) => doc.categoryId === category.id && doc.status === "synced",
-      ).length;
+      const fallbackDocumentsCount = documents.filter((doc) => {
+        const docCategoryId = doc.categoryId ?? doc.category_id ?? null;
+        return docCategoryId === categoryId;
+      }).length;
+
+      const fallbackSyncedDocumentsCount = documents.filter((doc) => {
+        const docCategoryId = doc.categoryId ?? doc.category_id ?? null;
+        return (
+          docCategoryId === categoryId &&
+          (doc.status === "synced" || doc.status === "completed")
+        );
+      }).length;
 
       return {
         ...category,
-        documentsCount: category.documentsCount ?? fallbackDocumentsCount,
+        documentsCount:
+          category.documentsCount ??
+          category.documents_count ??
+          fallbackDocumentsCount,
         syncedDocumentsCount:
-          category.syncedDocumentsCount ?? fallbackSyncedDocumentsCount,
+          category.syncedDocumentsCount ??
+          category.synced_documents_count ??
+          fallbackSyncedDocumentsCount,
       };
     });
   }, [knowledgeCategories, documents]);
 
   const dataSourcesWithCounts = useMemo(() => {
     return knowledgeDataSources.map((source) => {
-      const documentsCount = documents.filter(
-        (doc) => doc.sourceId === source.id,
-      ).length;
+      const sourceId = source.id;
 
-      const syncedDocumentsCount = documents.filter(
-        (doc) => doc.sourceId === source.id && doc.status === "synced",
-      ).length;
+      const documentsCount = documents.filter((doc) => {
+        const docSourceId = doc.sourceId ?? doc.source_id ?? null;
+        return docSourceId === sourceId;
+      }).length;
+
+      const syncedDocumentsCount = documents.filter((doc) => {
+        const docSourceId = doc.sourceId ?? doc.source_id ?? null;
+        return (
+          docSourceId === sourceId &&
+          (doc.status === "synced" || doc.status === "completed")
+        );
+      }).length;
 
       return {
         ...source,
-        documentsCount,
-        syncedDocumentsCount,
+        documentsCount:
+          source.documentsCount ?? source.documents_count ?? documentsCount,
+        syncedDocumentsCount:
+          source.syncedDocumentsCount ??
+          source.synced_documents_count ??
+          syncedDocumentsCount,
       };
     });
   }, [knowledgeDataSources, documents]);
 
   const syncLogsWithContext = useMemo(() => {
     return knowledgeSyncLogs.map((log) => {
-      const document = documents.find((doc) => doc.id === log.documentId);
+      const logDocumentId = log.documentId ?? log.document_id ?? null;
+
+      const document = documents.find((doc) => doc.id === logDocumentId);
+
+      const documentCategoryId =
+        document?.categoryId ?? document?.category_id ?? null;
+
       const category = knowledgeCategories.find(
-        (cat) => cat.id === document?.categoryId,
+        (cat) => cat.id === documentCategoryId,
       );
 
       return {
         ...log,
-        documentTitle: document?.title || "مستند غير معروف",
-        fileType: document?.fileType || null,
+        documentTitle:
+          document?.title ||
+          document?.name ||
+          document?.filename ||
+          "مستند غير معروف",
+        fileType: document?.fileType ?? document?.file_type ?? null,
         categoryName: category?.name || "غير مصنف",
       };
     });
@@ -521,23 +599,32 @@ function KnowledgeProvider({ children }) {
 
   const stats = useMemo(() => {
     const totalDocuments = documents.length;
+
     const syncedDocuments = documents.filter(
-      (item) => item.status === "synced",
+      (item) => item.status === "synced" || item.status === "completed",
     ).length;
+
     const processingDocuments = documents.filter(
-      (item) => item.status === "processing",
+      (item) =>
+        item.status === "processing" ||
+        item.status === "queued" ||
+        item.status === "indexing",
     ).length;
+
     const pendingDocuments = documents.filter(
       (item) => item.status === "pending",
     ).length;
+
     const failedDocuments = documents.filter(
-      (item) => item.status === "failed",
+      (item) => item.status === "failed" || item.status === "error",
     ).length;
+
     const draftDocuments = documents.filter(
       (item) => item.status === "draft",
     ).length;
+
     const totalChunks = documents.reduce(
-      (sum, item) => sum + (item.chunksCount || 0),
+      (sum, item) => sum + (item.chunksCount ?? item.chunks_count ?? 0),
       0,
     );
 
@@ -550,14 +637,24 @@ function KnowledgeProvider({ children }) {
       draftDocuments,
       totalChunks,
       totalCategories: knowledgeCategories.length,
-      activeCategories: knowledgeCategories.filter((item) => item.isActive)
-        .length,
+      activeCategories: knowledgeCategories.filter(
+        (item) => item.isActive ?? item.is_active,
+      ).length,
       connectedSources: knowledgeDataSources.filter(
-        (item) => item.status === "connected",
+        (item) => item.status === "connected" || item.status === "active",
       ).length,
       totalSyncLogs: knowledgeSyncLogs.length,
     };
   }, [documents, knowledgeCategories, knowledgeDataSources, knowledgeSyncLogs]);
+
+  const reloadAll = useCallback(async () => {
+    await Promise.all([
+      loadCategories(),
+      loadDocuments(),
+      loadSources(),
+      loadSyncLogs(),
+    ]);
+  }, [loadCategories, loadDocuments, loadSources, loadSyncLogs]);
 
   const value = {
     knowledgeItems,
@@ -579,6 +676,7 @@ function KnowledgeProvider({ children }) {
 
     syncLogsLoading,
     syncLogsError,
+    reloadAll,
     refetchSyncLogs: loadSyncLogs,
 
     documents,

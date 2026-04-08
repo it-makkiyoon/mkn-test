@@ -7,8 +7,6 @@ import KnowledgeCategoryDialog from "@/components/knowledge/knowledge-category-d
 import KnowledgeDocumentDialog from "@/components/knowledge/knowledge-document-dialog";
 import KnowledgeSourceDialog from "@/components/knowledge/knowledge-source-dialog";
 
-
-
 export default function KnowledgePageHeader({
   title,
   description,
@@ -28,7 +26,7 @@ export default function KnowledgePageHeader({
       onClick: () => setIsCategoryDialogOpen(true),
       disabled: false,
     },
-        "data-sources": {
+    "data-sources": {
       label: "إضافة مصدر بيانات",
       onClick: () => setIsSourceDialogOpen(true),
       disabled: false,
@@ -73,7 +71,7 @@ export default function KnowledgePageHeader({
         mode="create"
       />
 
-            <KnowledgeSourceDialog
+      <KnowledgeSourceDialog
         open={isSourceDialogOpen}
         onOpenChange={setIsSourceDialogOpen}
         mode="create"

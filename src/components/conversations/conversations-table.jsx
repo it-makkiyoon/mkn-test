@@ -43,20 +43,18 @@ const statusBadgeVariants = {
   closed: "outline",
 };
 
-const priorityLabels = {
-  low: "منخفضة",
-  medium: "متوسطة",
-  high: "مرتفعة",
-};
-
-const priorityBadgeVariants = {
-  low: "secondary",
-  medium: "outline",
-  high: "destructive",
-};
-
 function formatDateTime(value) {
-  return new Date(value).toLocaleString("ar-SA", {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleString("ar-SA", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -67,6 +65,7 @@ function formatDateTime(value) {
 
 export default function ConversationsTable({
   conversations,
+  onFetchDetails,
   onArchive,
   onUnarchive,
   onFlag,
@@ -79,6 +78,7 @@ export default function ConversationsTable({
 
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isDetailsLoading, setIsDetailsLoading] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkAction, setBulkAction] = useState(null);
@@ -153,15 +153,45 @@ export default function ConversationsTable({
     return pages;
   }, [safeCurrentPage, totalPages]);
 
-  const handleViewDetails = (conversation) => {
+  const handleViewDetails = async (conversation) => {
     setSelectedConversation(conversation);
     setIsDetailsOpen(true);
+
+    if (!onFetchDetails || !conversation?.id) {
+      return;
+    }
+
+    setIsDetailsLoading(true);
+
+    try {
+      const detailedConversation = await onFetchDetails(conversation.id);
+
+      if (detailedConversation) {
+        setSelectedConversation(detailedConversation);
+      }
+    } finally {
+      setIsDetailsLoading(false);
+    }
   };
 
   const activeConversation = selectedConversation
     ? conversations.find((item) => item.id === selectedConversation.id) ||
       selectedConversation
     : null;
+
+  useEffect(() => {
+    if (!selectedConversation?.id) {
+      return;
+    }
+
+    const updatedConversation = conversations.find(
+      (item) => String(item.id) === String(selectedConversation.id),
+    );
+
+    if (updatedConversation) {
+      setSelectedConversation(updatedConversation);
+    }
+  }, [conversations, selectedConversation?.id]);
 
   const toggleRowSelection = (id) => {
     setSelectedIds((prev) =>
@@ -264,7 +294,7 @@ export default function ConversationsTable({
                 </Button>
 
                 <Button
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
                   className="rounded-lg"
                   onClick={() => openBulkDialog("close")}
@@ -329,7 +359,7 @@ export default function ConversationsTable({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[56px]">
+                  <TableHead className="w-[56px] text-center">
                     <input
                       ref={selectAllRef}
                       type="checkbox"
@@ -339,16 +369,36 @@ export default function ConversationsTable({
                       aria-label="تحديد جميع الصفوف في الصفحة الحالية"
                     />
                   </TableHead>
-                  <TableHead className="w-[70px]">#</TableHead>
-                  <TableHead>رقم المحادثة</TableHead>
-                  <TableHead>العنوان</TableHead>
-                  <TableHead>المستخدم</TableHead>
-                  <TableHead>النوع</TableHead>
-                  <TableHead>الأولوية</TableHead>
-                  <TableHead>الحالة</TableHead>
-                  <TableHead>الرسائل</TableHead>
-                  <TableHead>آخر تحديث</TableHead>
-                  <TableHead className="min-w-[320px]">الإجراءات</TableHead>
+
+                  <TableHead className="w-[70px] text-center">#</TableHead>
+
+                  <TableHead className="min-w-[120px] text-center">
+                    رقم المحادثة
+                  </TableHead>
+
+                  <TableHead className="min-w-[320px] text-right">
+                    العنوان
+                  </TableHead>
+
+                  <TableHead className="w-[120px] text-center">
+                    الحالة
+                  </TableHead>
+
+                  <TableHead className="w-[100px] text-center">
+                    الرسائل
+                  </TableHead>
+
+                  <TableHead className="min-w-[170px] text-center">
+                    آخر تحديث
+                  </TableHead>
+
+                  <TableHead className="w-[120px] text-center">
+                    التثبيت
+                  </TableHead>
+
+                  <TableHead className="w-[110px] text-center">
+                    الإجراءات
+                  </TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -359,95 +409,87 @@ export default function ConversationsTable({
                       (safeCurrentPage - 1) * rowsPerPage + index + 1;
 
                     const isSelected = selectedIds.includes(conversation.id);
+                    const isPinned =
+                      conversation.pinned ?? conversation.is_pinned ?? false;
 
                     return (
                       <TableRow
                         key={conversation.id}
                         data-state={isSelected && "selected"}
+                        className="align-middle"
                       >
-                        <TableCell>
+                        <TableCell className="text-center align-middle">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleRowSelection(conversation.id)}
                             className="w-4 h-4 border rounded"
-                            aria-label={`تحديد المحادثة ${conversation.conversationNumber}`}
+                            aria-label={`تحديد المحادثة ${conversation.id}`}
                           />
                         </TableCell>
 
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium text-center align-middle">
                           {serialNumber}
                         </TableCell>
-                        <TableCell>{conversation.conversationNumber}</TableCell>
 
-                        <TableCell>
-                          <div className="max-w-[260px] space-y-1">
-                            <div className="flex items-center gap-2">
-                              <p className="font-medium line-clamp-2">
-                                {conversation.title}
-                              </p>
-                              {(conversation.pinned ??
-                                conversation.is_pinned) && (
-                                <Badge
-                                  variant="secondary"
-                                  className="rounded-md shrink-0"
-                                >
-                                  مثبّتة
-                                </Badge>
-                              )}
-                            </div>
+                        <TableCell className="text-center align-middle">
+                          {conversation.id ?? "—"}
+                        </TableCell>
+
+                        <TableCell className="align-middle">
+                          <div className="max-w-[320px] space-y-1">
+                            <p className="font-medium line-clamp-2">
+                              {conversation.title || "بدون عنوان"}
+                            </p>
+
                             <p className="text-xs line-clamp-1 text-muted-foreground">
-                              {conversation.summary}
+                              {conversation.preview || "—"}
                             </p>
                           </div>
                         </TableCell>
 
-                        <TableCell>
-                          <div className="space-y-1">
-                            <p className="font-medium">
-                              {conversation.userName}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {conversation.department}
-                            </p>
-                          </div>
-                        </TableCell>
-
-                        <TableCell>{conversation.type}</TableCell>
-
-                        <TableCell>
-                          <Badge
-                            variant={
-                              priorityBadgeVariants[conversation.priority] ||
-                              "outline"
-                            }
-                          >
-                            {priorityLabels[conversation.priority] ||
-                              conversation.priority}
-                          </Badge>
-                        </TableCell>
-
-                        <TableCell>
+                        <TableCell className="text-center align-middle">
                           <Badge
                             variant={
                               statusBadgeVariants[conversation.status] ||
                               "outline"
                             }
+                            className="rounded-md"
                           >
                             {statusLabels[conversation.status] ||
-                              conversation.status}
+                              conversation.status ||
+                              "—"}
                           </Badge>
                         </TableCell>
 
-                        <TableCell>{conversation.messages.length}</TableCell>
+                        <TableCell className="text-center align-middle">
+                          {conversation.message_count ??
+                            conversation.messages_count ??
+                            conversation.total_messages ??
+                            (Array.isArray(conversation.messages)
+                              ? conversation.messages.length
+                              : "—")}
+                        </TableCell>
 
-                        <TableCell>
+                        <TableCell className="text-center align-middle">
                           <span className="text-sm text-muted-foreground">
-                            {formatDateTime(conversation.lastMessageAt)}
+                            {formatDateTime(
+                              conversation.updatedAt || conversation.createdAt,
+                            )}
                           </span>
                         </TableCell>
 
-                        <TableCell>
+                        <TableCell className="text-center align-middle">
+                          {isPinned ? (
+                            <Badge variant="secondary" className="rounded-md">
+                              مثبّتة
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+
+                        <TableCell className="text-center align-middle">
                           <ConversationsTableRowActions
                             conversation={conversation}
                             onViewDetails={handleViewDetails}
@@ -464,11 +506,11 @@ export default function ConversationsTable({
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={11} className="text-center h-28">
+                    <TableCell colSpan={9} className="text-center h-28">
                       <div className="space-y-1">
                         <p className="font-medium">لا توجد محادثات مطابقة</p>
                         <p className="text-sm text-muted-foreground">
-                          جرّب تعديل البحث أو نوع المحادثة لعرض نتائج أخرى.
+                          جرّب تعديل البحث أو الفلاتر لعرض نتائج أخرى.
                         </p>
                       </div>
                     </TableCell>
@@ -520,9 +562,25 @@ export default function ConversationsTable({
       </section>
 
       <ConversationDetailsDialog
-        conversation={activeConversation}
+        conversation={
+          isDetailsLoading && selectedConversation
+            ? {
+                ...selectedConversation,
+                summary:
+                  selectedConversation.summary ||
+                  "جاري تحميل تفاصيل المحادثة...",
+              }
+            : activeConversation
+        }
         open={isDetailsOpen}
-        onOpenChange={setIsDetailsOpen}
+        isLoading={isDetailsLoading}
+        onOpenChange={(open) => {
+          setIsDetailsOpen(open);
+
+          if (!open) {
+            setIsDetailsLoading(false);
+          }
+        }}
         onArchive={onArchive}
         onUnarchive={onUnarchive}
         onFlag={onFlag}
@@ -560,7 +618,10 @@ export default function ConversationsTable({
               إلغاء
             </Button>
 
-            <Button onClick={executeBulkAction}>
+            <Button
+              variant={bulkAction === "close" ? "destructive" : "default"}
+              onClick={executeBulkAction}
+            >
               {bulkAction ? bulkActionConfig[bulkAction].confirmLabel : "تأكيد"}
             </Button>
           </DialogFooter>

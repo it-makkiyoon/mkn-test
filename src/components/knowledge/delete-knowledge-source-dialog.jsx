@@ -35,7 +35,7 @@ export default function DeleteKnowledgeSourceDialog({
 
       const result = await deleteDataSource(source.id);
 
-      if (!result.success) {
+      if (!result?.success) {
         setError(result.message || "تعذر حذف مصدر البيانات.");
         return;
       }

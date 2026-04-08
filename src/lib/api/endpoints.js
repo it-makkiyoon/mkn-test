@@ -44,12 +44,14 @@ export const API_ENDPOINTS = {
       bulkDelete: "/api/v1/knowledge/documents/bulk/delete",
     },
 
-    sources: {
-      index: "/api/v1/knowledge/sources",
-      show: (id) => `/api/v1/knowledge/sources/${id}`,
-      update: (id) => `/api/v1/knowledge/sources/${id}`,
-      updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
-    },
+sources: {
+  index: "/api/v1/knowledge/sources",
+  store: "/api/v1/knowledge/sources",
+  show: (id) => `/api/v1/knowledge/sources/${id}`,
+  update: (id) => `/api/v1/knowledge/sources/${id}`,
+  delete: (id) => `/api/v1/knowledge/sources/${id}`,
+  updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
+},
 
     syncLogs: {
       index: "/api/v1/knowledge/sync-logs",

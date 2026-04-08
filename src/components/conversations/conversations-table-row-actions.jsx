@@ -1,6 +1,13 @@
 "use client";
 
+import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function ConversationsTableRowActions({
   conversation,
@@ -12,77 +19,63 @@ export default function ConversationsTableRowActions({
   onClose,
   onTogglePin,
 }) {
+  const isPinned = conversation.pinned ?? conversation.is_pinned ?? false;
+  const isFlagged = conversation.isFlagged ?? conversation.is_flagged ?? false;
+  const isArchived = conversation.status === "archived";
+  const isClosed = conversation.status === "closed";
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        className="rounded-lg"
-        onClick={() => onViewDetails(conversation)}
-      >
-        عرض التفاصيل
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="rounded-lg"
-        onClick={() => onTogglePin?.(conversation.id)}
-      >
-        {(conversation.pinned ?? conversation.is_pinned)
-          ? "إلغاء التثبيت"
-          : "تثبيت"}
-      </Button>
+    <div className="flex justify-end">
+      <DropdownMenu dir="rtl">
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2 px-3 h-9 rounded-xl"
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </Button>
+        </DropdownMenuTrigger>
 
-      {conversation.status !== "archived" ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="rounded-lg"
-          onClick={() => onArchive(conversation.id)}
-        >
-          أرشفة
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          className="rounded-lg"
-          onClick={() => onUnarchive(conversation.id)}
-        >
-          إلغاء الأرشفة
-        </Button>
-      )}
+        <DropdownMenuContent align="end" className="w-56 rounded-xl">
+          <DropdownMenuItem onClick={() => onViewDetails(conversation)}>
+            عرض التفاصيل
+          </DropdownMenuItem>
 
-      {!conversation.isFlagged ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="rounded-lg"
-          onClick={() => onFlag(conversation.id)}
-        >
-          تعليم للمراجعة
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          className="rounded-lg"
-          onClick={() => onUnflag(conversation.id)}
-        >
-          إزالة العلامة
-        </Button>
-      )}
+          <DropdownMenuItem onClick={() => onTogglePin?.(conversation.id)}>
+            {isPinned ? "إلغاء التثبيت" : "تثبيت"}
+          </DropdownMenuItem>
 
-      {conversation.status !== "closed" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-lg"
-          onClick={() => onClose(conversation.id)}
-        >
-          إغلاق
-        </Button>
-      )}
+          {isArchived ? (
+            <DropdownMenuItem onClick={() => onUnarchive(conversation.id)}>
+              إلغاء الأرشفة
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => onArchive(conversation.id)}>
+              أرشفة
+            </DropdownMenuItem>
+          )}
+
+          {isFlagged ? (
+            <DropdownMenuItem onClick={() => onUnflag(conversation.id)}>
+              إزالة العلامة
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => onFlag(conversation.id)}>
+              تعليم للمراجعة
+            </DropdownMenuItem>
+          )}
+
+          {!isClosed && (
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onClose(conversation.id)}
+            >
+              إغلاق
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

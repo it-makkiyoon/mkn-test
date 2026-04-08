@@ -1,99 +1,272 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
-import { conversationsData } from "@/lib/mock/conversations-data";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import {
+  getConversation,
+  getConversations,
+  updateConversation,
+} from "@/lib/api/conversations";
 
 const ConversationsContext = createContext(null);
 
 export function ConversationsProvider({ children }) {
-  const [conversations, setConversations] = useState(conversationsData);
+  const [conversations, setConversations] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isBootstrapped, setIsBootstrapped] = useState(false);
+  const [error, setError] = useState(null);
 
-  const archiveConversation = (conversationId) => {
+  const loadConversations = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const result = await getConversations();
+      setConversations(Array.isArray(result?.items) ? result.items : []);
+    } catch (err) {
+      console.error("Failed to load conversations", err);
+      setError(err);
+      setConversations([]);
+    } finally {
+      setIsLoading(false);
+      setIsBootstrapped(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  const patchConversationLocally = useCallback((conversationId, patch) => {
     setConversations((prev) =>
       prev.map((conversation) =>
-        conversation.id === conversationId
-          ? { ...conversation, status: "archived" }
+        String(conversation.id) === String(conversationId)
+          ? { ...conversation, ...patch }
           : conversation
       )
     );
-  };
+  }, []);
 
-  const unarchiveConversation = (conversationId) => {
+  const mergeConversationLocally = useCallback((conversationId, nextConversation) => {
+    if (!nextConversation) return;
+
     setConversations((prev) =>
       prev.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              status: conversation.isFlagged ? "flagged" : "active",
-            }
+        String(conversation.id) === String(conversationId)
+          ? { ...conversation, ...nextConversation }
           : conversation
       )
     );
-  };
+  }, []);
 
-  const flagConversation = (conversationId) => {
-    setConversations((prev) =>
-      prev.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              isFlagged: true,
-              status: "flagged",
-            }
-          : conversation
-      )
-    );
-  };
+  const fetchConversationDetails = useCallback(async (conversationId) => {
+    try {
+      const result = await getConversation(conversationId);
+      const item = result?.item ?? null;
 
-  const unflagConversation = (conversationId) => {
-    setConversations((prev) =>
-      prev.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              isFlagged: false,
-              status: "active",
-            }
-          : conversation
-      )
-    );
-  };
+      if (item) {
+        mergeConversationLocally(conversationId, item);
+      }
 
-  const closeConversation = (conversationId) => {
-    setConversations((prev) =>
-      prev.map((conversation) =>
-        conversation.id === conversationId
-          ? { ...conversation, status: "closed" }
-          : conversation
-      )
-    );
-  };
+      return item;
+    } catch (err) {
+      console.error("Failed to fetch conversation details", err);
+      return null;
+    }
+  }, [mergeConversationLocally]);
 
-    const togglePinConversation = (conversationId) => {
-    setConversations((prev) =>
-      prev.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              pinned: !(conversation.pinned ?? conversation.is_pinned ?? false),
-              is_pinned: !(conversation.pinned ?? conversation.is_pinned ?? false),
-            }
-          : conversation
-      )
-    );
-  };
+  const archiveConversation = useCallback(
+    async (conversationId) => {
+      const previous = conversations;
+
+      patchConversationLocally(conversationId, { status: "archived" });
+
+      try {
+        const result = await updateConversation(conversationId, { status: "archived" });
+        if (result?.item) {
+          mergeConversationLocally(conversationId, result.item);
+        }
+      } catch (err) {
+        console.error("Failed to archive conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
+
+  const unarchiveConversation = useCallback(
+    async (conversationId) => {
+      const previous = conversations;
+
+      patchConversationLocally(conversationId, { status: "active" });
+
+      try {
+        const result = await updateConversation(conversationId, { status: "active" });
+        if (result?.item) {
+          mergeConversationLocally(conversationId, result.item);
+        }
+      } catch (err) {
+        console.error("Failed to unarchive conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
+
+  const flagConversation = useCallback(
+    async (conversationId) => {
+      const previous = conversations;
+
+      patchConversationLocally(conversationId, {
+        isFlagged: true,
+        is_flagged: true,
+        status: "flagged",
+      });
+
+      try {
+        const result = await updateConversation(conversationId, {
+          is_flagged: true,
+          status: "flagged",
+        });
+
+        if (result?.item) {
+          mergeConversationLocally(conversationId, {
+            ...result.item,
+            isFlagged: true,
+            is_flagged: true,
+          });
+        }
+      } catch (err) {
+        console.error("Failed to flag conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
+
+  const unflagConversation = useCallback(
+    async (conversationId) => {
+      const previous = conversations;
+
+      patchConversationLocally(conversationId, {
+        isFlagged: false,
+        is_flagged: false,
+        status: "active",
+      });
+
+      try {
+        const result = await updateConversation(conversationId, {
+          is_flagged: false,
+          status: "active",
+        });
+
+        if (result?.item) {
+          mergeConversationLocally(conversationId, {
+            ...result.item,
+            isFlagged: false,
+            is_flagged: false,
+          });
+        }
+      } catch (err) {
+        console.error("Failed to unflag conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
+
+  const closeConversation = useCallback(
+    async (conversationId) => {
+      const previous = conversations;
+
+      patchConversationLocally(conversationId, { status: "closed" });
+
+      try {
+        const result = await updateConversation(conversationId, { status: "closed" });
+        if (result?.item) {
+          mergeConversationLocally(conversationId, result.item);
+        }
+      } catch (err) {
+        console.error("Failed to close conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
+
+  const togglePinConversation = useCallback(
+    async (conversationId) => {
+      const target = conversations.find(
+        (conversation) => String(conversation.id) === String(conversationId)
+      );
+
+      if (!target) {
+        return;
+      }
+
+      const previous = conversations;
+      const nextPinned = !(target.pinned ?? target.is_pinned ?? false);
+
+      patchConversationLocally(conversationId, {
+        pinned: nextPinned,
+        is_pinned: nextPinned,
+      });
+
+      try {
+        const result = await updateConversation(conversationId, {
+          is_pinned: nextPinned,
+        });
+
+        if (result?.item) {
+          mergeConversationLocally(conversationId, {
+            ...result.item,
+            pinned: nextPinned,
+            is_pinned: nextPinned,
+          });
+        }
+      } catch (err) {
+        console.error("Failed to toggle pin conversation", err);
+        setConversations(previous);
+      }
+    },
+    [conversations, patchConversationLocally, mergeConversationLocally]
+  );
 
   const value = useMemo(
     () => ({
       conversations,
+      isLoading,
+      isBootstrapped,
+      error,
+      reloadConversations: loadConversations,
+      fetchConversationDetails,
       archiveConversation,
       unarchiveConversation,
       flagConversation,
       unflagConversation,
       closeConversation,
-      togglePinConversation
+      togglePinConversation,
     }),
-    [conversations]
+    [
+      conversations,
+      isLoading,
+      isBootstrapped,
+      error,
+      loadConversations,
+      fetchConversationDetails,
+      archiveConversation,
+      unarchiveConversation,
+      flagConversation,
+      unflagConversation,
+      closeConversation,
+      togglePinConversation,
+    ]
   );
 
   return (
