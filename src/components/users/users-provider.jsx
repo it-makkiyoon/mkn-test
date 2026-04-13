@@ -135,18 +135,16 @@ function extractUsersPayload(response) {
 
 export const UsersProvider = ({ children }) => {
   const hasBootstrappedRef = useRef(false);
-const queryRef = useRef({
-  page: 1,
-  perPage: 25,
-  search: "",
-  role: undefined,
-  status: undefined,
-  isAdmin: undefined,
-  departmentId: undefined,
-  scope: "all",
-});
-
-
+  const queryRef = useRef({
+    page: 1,
+    perPage: 25,
+    search: "",
+    role: undefined,
+    status: undefined,
+    isAdmin: undefined,
+    departmentId: undefined,
+    scope: "all",
+  });
 
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({
@@ -167,142 +165,138 @@ const queryRef = useRef({
     scope: "all",
   });
 
-
   useEffect(() => {
-  queryRef.current = query;
-}, [query]);
+    queryRef.current = query;
+  }, [query]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-const loadUsers = useCallback(async (params = {}) => {
-  setIsLoading(true);
-  setError(null);
+  const loadUsers = useCallback(async (params = {}) => {
+    setIsLoading(true);
+    setError(null);
 
-const currentQuery = queryRef.current;
+    const currentQuery = queryRef.current;
 
-const mergedQuery = {
-  page: params.page ?? currentQuery.page,
-  perPage: params.perPage ?? currentQuery.perPage,
-  search: params.search ?? currentQuery.search,
-  role: params.role ?? currentQuery.role,
-  status: params.status ?? currentQuery.status,
-  isAdmin: params.isAdmin ?? currentQuery.isAdmin,
-  departmentId: params.departmentId ?? currentQuery.departmentId,
-  scope: params.scope ?? currentQuery.scope,
-};
+    const mergedQuery = {
+      page: params.page ?? currentQuery.page,
+      perPage: params.perPage ?? currentQuery.perPage,
+      search: params.search ?? currentQuery.search,
+      role: params.role ?? currentQuery.role,
+      status: params.status ?? currentQuery.status,
+      isAdmin: params.isAdmin ?? currentQuery.isAdmin,
+      departmentId: params.departmentId ?? currentQuery.departmentId,
+      scope: params.scope ?? currentQuery.scope,
+    };
 
-  const effectiveRole =
-    mergedQuery.scope === "admins"
-      ? "admin"
-      : mergedQuery.scope === "employees"
-        ? "employee"
-        : mergedQuery.role;
+    const effectiveRole =
+      mergedQuery.scope === "admins"
+        ? "admin"
+        : mergedQuery.scope === "employees"
+          ? "employee"
+          : mergedQuery.role;
 
-  try {
-    const response = await fetchUsers({
-      page: mergedQuery.page,
-      per_page: mergedQuery.perPage,
-      search: mergedQuery.search || undefined,
-      role: effectiveRole || undefined,
-      status: mergedQuery.status || undefined,
-      is_admin:
-        typeof mergedQuery.isAdmin === "boolean"
-          ? mergedQuery.isAdmin
-          : undefined,
-      department_id: mergedQuery.departmentId || undefined,
-    });
-
-    const result = extractUsersPayload(response);
-
-    const normalizedUsers = Array.isArray(result.data)
-      ? result.data.map(normalizeUser)
-      : [];
-
-    setUsers(normalizedUsers);
-
-    if (result.pagination) {
-      setPagination({
-        current_page: result.pagination.current_page ?? 1,
-        per_page: result.pagination.per_page ?? mergedQuery.perPage ?? 25,
-        total: result.pagination.total ?? normalizedUsers.length,
-        last_page: result.pagination.last_page ?? 1,
+    try {
+      const response = await fetchUsers({
+        page: mergedQuery.page,
+        per_page: mergedQuery.perPage,
+        search: mergedQuery.search || undefined,
+        role: effectiveRole || undefined,
+        status: mergedQuery.status || undefined,
+        is_admin:
+          typeof mergedQuery.isAdmin === "boolean"
+            ? mergedQuery.isAdmin
+            : undefined,
+        department_id: mergedQuery.departmentId || undefined,
       });
-    } else {
+
+      const result = extractUsersPayload(response);
+
+      const normalizedUsers = Array.isArray(result.data)
+        ? result.data.map(normalizeUser)
+        : [];
+
+      setUsers(normalizedUsers);
+
+      if (result.pagination) {
+        setPagination({
+          current_page: result.pagination.current_page ?? 1,
+          per_page: result.pagination.per_page ?? mergedQuery.perPage ?? 25,
+          total: result.pagination.total ?? normalizedUsers.length,
+          last_page: result.pagination.last_page ?? 1,
+        });
+      } else {
+        setPagination({
+          current_page: 1,
+          per_page: normalizedUsers.length || mergedQuery.perPage || 25,
+          total: normalizedUsers.length,
+          last_page: 1,
+        });
+      }
+
+      setQuery((prev) => {
+        const next = mergedQuery;
+
+        const isSame =
+          prev.page === next.page &&
+          prev.perPage === next.perPage &&
+          prev.search === next.search &&
+          prev.role === next.role &&
+          prev.status === next.status &&
+          prev.isAdmin === next.isAdmin &&
+          prev.departmentId === next.departmentId &&
+          prev.scope === next.scope;
+
+        return isSame ? prev : next;
+      });
+
+      return result;
+    } catch (err) {
+      const message = getErrorMessage(err, "تعذر تحميل المستخدمين من الخادم.");
+
+      setError(message);
+      setUsers([]);
       setPagination({
         current_page: 1,
-        per_page: normalizedUsers.length || mergedQuery.perPage || 25,
-        total: normalizedUsers.length,
+        per_page: mergedQuery.perPage || 25,
+        total: 0,
         last_page: 1,
       });
+
+      setQuery((prev) => {
+        const next = mergedQuery;
+
+        const isSame =
+          prev.page === next.page &&
+          prev.perPage === next.perPage &&
+          prev.search === next.search &&
+          prev.role === next.role &&
+          prev.status === next.status &&
+          prev.isAdmin === next.isAdmin &&
+          prev.departmentId === next.departmentId &&
+          prev.scope === next.scope;
+
+        return isSame ? prev : next;
+      });
+
+      return {
+        success: false,
+        message,
+        data: [],
+        pagination: null,
+      };
+    } finally {
+      setIsLoading(false);
     }
+  }, []);
 
-    setQuery((prev) => {
-      const next = mergedQuery;
+  useEffect(() => {
+    if (hasBootstrappedRef.current) return;
 
-      const isSame =
-        prev.page === next.page &&
-        prev.perPage === next.perPage &&
-        prev.search === next.search &&
-        prev.role === next.role &&
-        prev.status === next.status &&
-        prev.isAdmin === next.isAdmin &&
-        prev.departmentId === next.departmentId &&
-        prev.scope === next.scope;
-
-      return isSame ? prev : next;
-    });
-
-    return result;
-  } catch (err) {
-    const message = getErrorMessage(
-      err,
-      "تعذر تحميل المستخدمين من الخادم.",
-    );
-
-    setError(message);
-    setUsers([]);
-    setPagination({
-      current_page: 1,
-      per_page: mergedQuery.perPage || 25,
-      total: 0,
-      last_page: 1,
-    });
-
-    setQuery((prev) => {
-      const next = mergedQuery;
-
-      const isSame =
-        prev.page === next.page &&
-        prev.perPage === next.perPage &&
-        prev.search === next.search &&
-        prev.role === next.role &&
-        prev.status === next.status &&
-        prev.isAdmin === next.isAdmin &&
-        prev.departmentId === next.departmentId &&
-        prev.scope === next.scope;
-
-      return isSame ? prev : next;
-    });
-
-    return {
-      success: false,
-      message,
-      data: [],
-      pagination: null,
-    };
-  } finally {
-    setIsLoading(false);
-  }
-}, []);
-
-useEffect(() => {
-  if (hasBootstrappedRef.current) return;
-
-  hasBootstrappedRef.current = true;
-  loadUsers();
-}, [loadUsers]);
+    hasBootstrappedRef.current = true;
+    loadUsers();
+  }, [loadUsers]);
 
   const refreshUsers = useCallback(async () => {
     return loadUsers();
@@ -354,10 +348,11 @@ useEffect(() => {
 
       try {
         const payload = {
-          full_name: newUser.name,
+          full_name: newUser.full_name || newUser.name,
           email: newUser.email,
           role: ROLE_TO_API_MAP[newUser.role] || "employee",
           status: STATUS_TO_API_MAP[newUser.status] || "active",
+          is_admin: Boolean(newUser.is_admin ?? newUser.isAdmin ?? false),
         };
 
         const response = await createUser(payload);
@@ -401,10 +396,13 @@ useEffect(() => {
 
       try {
         const payload = {
-          full_name: updatedUser.name,
+          full_name: updatedUser.full_name || updatedUser.name,
           email: updatedUser.email,
           role: ROLE_TO_API_MAP[updatedUser.role] || "employee",
           status: STATUS_TO_API_MAP[updatedUser.status] || "active",
+          is_admin: Boolean(
+            updatedUser.is_admin ?? updatedUser.isAdmin ?? false,
+          ),
         };
 
         const response = await updateUserRequest(updatedUser.id, payload);
@@ -506,9 +504,11 @@ useEffect(() => {
         };
       }
 
-const apiStatus =
-  STATUS_TO_API_MAP[status] ||
-  (["active", "inactive", "suspended"].includes(status) ? status : "inactive");
+      const apiStatus =
+        STATUS_TO_API_MAP[status] ||
+        (["active", "inactive", "suspended"].includes(status)
+          ? status
+          : "inactive");
 
       setIsSubmitting(true);
       setError(null);

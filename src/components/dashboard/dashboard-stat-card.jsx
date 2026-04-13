@@ -1,36 +1,19 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
-const DashboardStatCard = ({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  iconClassName = "bg-primary/10 text-primary",
-}) => {
+const DashboardStatCard = ({ title, value, subtitle, icon: Icon, iconClassName }) => {
   return (
-    <Card className="rounded-2xl border shadow-sm">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">{title}</p>
-
-            <h3 className="text-2xl font-semibold tracking-tight">{value}</h3>
-
-            {subtitle ? (
-              <p className="text-xs text-muted-foreground">{subtitle}</p>
-            ) : null}
-          </div>
-
-          {Icon ? (
-            <div
-              className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconClassName}`}
-            >
-              <Icon className="h-5 w-5" />
-            </div>
-          ) : null}
+    <div className="p-5 border shadow-sm rounded-2xl bg-card">
+      <div className="flex items-center gap-3">
+        <div className={cn("flex items-center justify-center w-10 h-10 rounded-xl", iconClassName)}>
+          <Icon className="w-5 h-5" />
         </div>
-      </CardContent>
-    </Card>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm text-muted-foreground">{title}</p>
+          <p className="text-2xl font-semibold tracking-tight">{value}</p>
+          <p className="text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+      </div>
+    </div>
   );
 };
 

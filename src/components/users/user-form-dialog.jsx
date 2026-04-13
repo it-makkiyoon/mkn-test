@@ -11,24 +11,23 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 const ROLE_OPTIONS = [
-  { value: "employee", label: "موظف" },
-  { value: "admin", label: "مشرف" },
-  { value: "super_admin", label: "مدير أعلى" },
+  { value: "موظف", label: "موظف" },
+  { value: "مشرف", label: "مشرف" },
 ];
 
 const STATUS_OPTIONS = [
-  { value: "active", label: "نشط" },
-  { value: "inactive", label: "غير نشط" },
-  { value: "suspended", label: "معلّق" },
+  { value: "نشط", label: "نشط" },
+  { value: "غير نشط", label: "غير نشط" },
+  { value: "معلق", label: "معلّق" },
 ];
 
 const buildInitialState = (data = null) => ({
   name: data?.name || data?.full_name || "",
   full_name: data?.full_name || data?.name || "",
   email: data?.email || "",
-  role: data?.role || "employee",
-  status: data?.status || "active",
-  is_admin: Boolean(data?.is_admin ?? false),
+  role: data?.role || "موظف",
+  status: data?.status || "نشط",
+  is_admin: Boolean(data?.is_admin ?? data?.isAdmin ?? false),
 });
 
 const UserFormDialog = ({
@@ -58,13 +57,12 @@ const UserFormDialog = ({
         [field]: value,
       };
 
-      if (field === "role") {
-        next.is_admin = value === "admin" || value === "super_admin";
-      }
-
-      if (field === "is_admin" && value === false) {
-        next.role = "employee";
-      }
+const handleChange = (field, value) => {
+  setFormData((prev) => ({
+    ...prev,
+    [field]: value,
+  }));
+};
 
       return next;
     });

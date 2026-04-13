@@ -41,10 +41,7 @@ const getRoleVariant = (role) => {
   return role === "مشرف" ? "default" : "secondary";
 };
 
-const UsersTable = ({
-  title = "جميع المستخدمين",
-  description,
-}) => {
+const UsersTable = ({ title = "جميع المستخدمين", description }) => {
   const {
     users,
     pagination,
@@ -63,7 +60,7 @@ const UsersTable = ({
 
   useEffect(() => {
     setSelectedUsers((prev) =>
-      prev.filter((id) => users.some((user) => user.id === id))
+      prev.filter((id) => users.some((user) => user.id === id)),
     );
   }, [users]);
 
@@ -86,7 +83,7 @@ const UsersTable = ({
     setSelectedUsers((prev) =>
       prev.includes(userId)
         ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
+        : [...prev, userId],
     );
   };
 
@@ -99,21 +96,21 @@ const UsersTable = ({
     }
   };
 
-const handleBulkActivate = async () => {
-  const result = await updateUsersStatus(selectedUsers, "active");
+  const handleBulkActivate = async () => {
+    const result = await updateUsersStatus(selectedUsers, "active");
 
-  if (result?.success) {
-    setSelectedUsers([]);
-  }
-};
+    if (result?.success) {
+      setSelectedUsers([]);
+    }
+  };
 
-const handleBulkDeactivate = async () => {
-  const result = await updateUsersStatus(selectedUsers, "inactive");
+  const handleBulkDeactivate = async () => {
+    const result = await updateUsersStatus(selectedUsers, "inactive");
 
-  if (result?.success) {
-    setSelectedUsers([]);
-  }
-};
+    if (result?.success) {
+      setSelectedUsers([]);
+    }
+  };
 
   const clearSelection = () => {
     setSelectedUsers([]);
@@ -147,7 +144,7 @@ const handleBulkDeactivate = async () => {
 
   const endResult = Math.min(
     pagination.current_page * pagination.per_page,
-    pagination.total
+    pagination.total,
   );
 
   return (
@@ -253,8 +250,8 @@ const handleBulkDeactivate = async () => {
                       isAllSelected
                         ? true
                         : isPartiallySelected
-                        ? "indeterminate"
-                        : false
+                          ? "indeterminate"
+                          : false
                     }
                     onCheckedChange={toggleSelectAll}
                     aria-label="تحديد جميع المستخدمين"
@@ -267,18 +264,22 @@ const handleBulkDeactivate = async () => {
                 <TableHead className="text-right">الدور</TableHead>
                 <TableHead className="text-right">الحالة</TableHead>
                 <TableHead className="text-right">آخر نشاط</TableHead>
-                <TableHead className="text-right">الإجراءات</TableHead>
+                <TableHead className="w-20 text-right">الإجراءات</TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={8}
-                    className="py-8 text-center text-muted-foreground"
-                  >
-                    جاري تحميل المستخدمين...
+                  <TableCell colSpan={8} className="py-10">
+                    <div className="flex items-center justify-center">
+                      <div className="flex items-center gap-3 text-muted-foreground">
+                        <div className="w-5 h-5 border-2 rounded-full animate-spin border-primary border-t-transparent" />
+                        <span className="text-sm">
+                          جاري تحميل المستخدمين...
+                        </span>
+                      </div>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : error ? (
@@ -357,7 +358,9 @@ const handleBulkDeactivate = async () => {
               variant="outline"
               size="sm"
               className="rounded-lg"
-              onClick={() => setPage(Math.max((pagination.current_page || 1) - 1, 1))}
+              onClick={() =>
+                setPage(Math.max((pagination.current_page || 1) - 1, 1))
+              }
               disabled={isLoading || pagination.current_page <= 1}
             >
               السابق
@@ -366,7 +369,9 @@ const handleBulkDeactivate = async () => {
             {visiblePages.map((page) => (
               <Button
                 key={page}
-                variant={page === pagination.current_page ? "default" : "outline"}
+                variant={
+                  page === pagination.current_page ? "default" : "outline"
+                }
                 size="sm"
                 className="rounded-lg min-w-9"
                 onClick={() => setPage(page)}
@@ -384,8 +389,8 @@ const handleBulkDeactivate = async () => {
                 setPage(
                   Math.min(
                     (pagination.current_page || 1) + 1,
-                    pagination.last_page || 1
-                  )
+                    pagination.last_page || 1,
+                  ),
                 )
               }
               disabled={

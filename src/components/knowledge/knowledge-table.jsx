@@ -16,6 +16,11 @@ import {
   Activity,
   CheckCircle2,
   XCircle,
+  Clock3,
+  LoaderCircle,
+  AlertTriangle,
+  Bot,
+  BotOff,
 } from "lucide-react";
 import { useKnowledge } from "@/components/knowledge/knowledge-provider";
 import { Button } from "@/components/ui/button";
@@ -43,14 +48,6 @@ function formatDate(value) {
   }).format(date);
 }
 
-function formatOpenAIManagedChunks(value) {
-  if (value === null || value === undefined || Number(value) === 0) {
-    return "—";
-  }
-
-  return value;
-}
-
 function getDocumentStatusLabel(status) {
   const map = {
     draft: "مسودة",
@@ -76,6 +73,56 @@ function getDocumentStatusClass(status) {
   };
 
   return map[status] || "bg-muted text-muted-foreground";
+}
+
+function DocumentStatusIcon({ status }) {
+  const label = getDocumentStatusLabel(status);
+  const className = getDocumentStatusClass(status);
+
+  const Icon =
+    status === "synced"
+      ? CheckCircle2
+      : status === "failed"
+        ? XCircle
+        : status === "processing"
+          ? LoaderCircle
+          : status === "pending"
+            ? Clock3
+            : AlertTriangle;
+
+  const spinClass = status === "processing" ? "animate-spin" : "";
+
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${className}`}
+    >
+      <Icon className={`h-4 w-4 ${spinClass}`} />
+    </span>
+  );
+}
+
+function DocumentRagIcon({ isChatReady }) {
+  const label = isChatReady ? "جاهز" : "غير جاهز";
+
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+        isChatReady
+          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+          : "bg-muted text-muted-foreground"
+      }`}
+    >
+      {isChatReady ? (
+        <Bot className="w-4 h-4" />
+      ) : (
+        <BotOff className="w-4 h-4" />
+      )}
+    </span>
+  );
 }
 
 function getProcessingStatusLabel(status) {
@@ -347,7 +394,7 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
         </div>
 
         <TableWrapper>
-          <table className="w-full min-w-[1180px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead className="bg-muted/40">
               <tr className="border-b">
                 <th className="w-12 px-4 py-3 text-right">
@@ -362,12 +409,10 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                 <th className="px-4 py-3 font-medium text-right">#</th>
                 <th className="px-4 py-3 font-medium text-right">العنوان</th>
                 <th className="px-4 py-3 font-medium text-right">التصنيف</th>
-                <th className="px-4 py-3 font-medium text-right">المصدر</th>
                 <th className="px-4 py-3 font-medium text-right">الحالة</th>
                 <th className="px-4 py-3 font-medium text-right">RAG</th>
-                <th className="px-4 py-3 font-medium text-right">آخر تحديث</th>
                 <th className="px-4 py-3 font-medium text-right">
-                  Chunks (OpenAI)
+                  تاريخ الإنشاء
                 </th>
                 <th className="px-4 py-3 font-medium text-right">الإجراءات</th>
               </tr>
@@ -394,45 +439,23 @@ export default function KnowledgeTable({ items = [], view = "documents" }) {
                     <td className="px-4 py-3">
                       <div className="space-y-0.5">
                         <div className="font-medium">{item.title}</div>
-                        <div className="text-xs uppercase text-muted-foreground">
-                          {item.fileType}
-                        </div>
+                        <div className="text-xs uppercase text-muted-foreground"></div>
                       </div>
                     </td>
 
                     <td className="px-4 py-3">
                       {category?.name || "غير مصنف"}
                     </td>
-                    <td className="px-4 py-3">الرفع اليدوي</td>
 
                     <td className="px-4 py-3">
-                      <StatusBadge
-                        label={getDocumentStatusLabel(item.status)}
-                        className={getDocumentStatusClass(item.status)}
-                      />
+                      <DocumentStatusIcon status={item.status} />
                     </td>
 
                     <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <StatusBadge
-                          label={getProcessingStatusLabel(
-                            item.processingStatus,
-                          )}
-                          className={getProcessingStatusClass(
-                            item.processingStatus,
-                          )}
-                        />
-
-                        <div className="text-xs text-muted-foreground">
-                          {item.isChatReady ? "Chat Ready" : "Not Ready"}
-                        </div>
-                      </div>
+                      <DocumentRagIcon isChatReady={item.isChatReady} />
                     </td>
 
-                    <td className="px-4 py-3">{formatDate(item.updatedAt)}</td>
-                    <td className="px-4 py-3 font-medium">
-                      {formatOpenAIManagedChunks(item.chunksCount)}
-                    </td>
+                    <td className="px-4 py-3">{formatDate(item.createdAt)}</td>
                     <td className="px-4 py-3">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

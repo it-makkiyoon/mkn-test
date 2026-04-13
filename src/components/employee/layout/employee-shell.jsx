@@ -345,8 +345,8 @@ export default function EmployeeShell() {
           isBusy={isSending}
         />
 
-        <div className="flex flex-col flex-1 min-h-0">
-          <main className="flex-1 overflow-y-auto">
+        <div className="flex flex-col flex-1 min-h-0 bg-[radial-gradient(#c8ede0,#0ac5b200)] dark:bg-none dark:bg-background">
+         <main className="flex justify-center flex-1 overflow-y-auto">
             <div className="flex flex-col min-h-full">
               {conversationLoadError ? (
                 <div className="px-6 pt-4">

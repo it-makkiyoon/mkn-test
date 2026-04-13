@@ -16,7 +16,6 @@ const DeleteUsersDialog = ({
 }) => {
   const handleConfirm = () => {
     onConfirm?.();
-    onOpenChange(false);
   };
 
   return (

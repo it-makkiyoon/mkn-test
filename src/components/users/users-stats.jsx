@@ -48,7 +48,11 @@ const UsersStats = () => {
                     {stat.title}
                   </p>
                   <h3 className="text-2xl font-semibold tracking-tight">
-                    {isLoading ? "..." : stat.value}
+                    {isLoading ? (
+  <span className="inline-block w-5 h-5 border-2 rounded-full animate-spin border-primary border-t-transparent" />
+) : (
+  stat.value
+)}
                   </h3>
                 </div>
 

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Menu, User, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, User, LogOut, LayoutDashboard, Sun, Clock3, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -59,7 +59,7 @@ export default function EmployeeNavbar({
   };
 
   return (
-    <header className="flex items-center justify-between h-16 px-4 border-b bg-background lg:px-6">
+   <header className="mx-4 mt-4 flex h-16 items-center justify-between rounded-[500px] border border-border/10 bg-background px-5 shadow-lg lg:mx-6 lg:px-6">
       {/* Right side in RTL */}
       <div className="flex items-center gap-2">
         {/* Mobile Sidebar Trigger */}
@@ -88,16 +88,26 @@ export default function EmployeeNavbar({
           </SheetContent>
         </Sheet>
 
-        <div>
-          <p className="text-sm font-semibold tracking-tight">
-            مساعد الشركة الذكي
-          </p>
-          <p className="text-[11px] text-muted-foreground">واجهة الموظفين</p>
-        </div>
+<div className="hidden md:flex items-center gap-3 rounded-full  border-border/60  px-5 py-2.5">
+  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
+    <Sun className="w-8 h-8 text-amber-500 " strokeWidth={1.0}  />
+    <span className="text-base font-bold tracking-tight">31°</span>
+  </div>
+
+  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
+    <Clock3 className="w-8 h-8 text-emerald-600" strokeWidth={1.0}/>
+    <span className="text-sm font-semibold text-foreground/80" >الفجر 4:58</span>
+  </div>
+
+  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
+    <MapPin className="w-8 h-8 text-sky-600" strokeWidth={1.0} />
+    <span className="text-sm font-semibold text-foreground/80">جدة</span>
+  </div>
+</div>
       </div>
 
       {/* Left side in RTL */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-5">
         <ModeToggle />
         {!isBootstrapping && !isAuthenticated && <LoginDialog />}
         {!isBootstrapping && isAuthenticated && (

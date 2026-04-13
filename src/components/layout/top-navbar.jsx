@@ -44,10 +44,17 @@ export default function TopNavbar() {
   };
 
   const roleLabel = roleLabelMap[user?.role] || "مستخدم";
-
   const handleLogout = async () => {
     await logout();
     router.replace("/");
+  };
+
+  const handleProfileClick = () => {
+    router.push("/profile");
+  };
+
+  const handleSettingsClick = () => {
+    router.push("/settings");
   };
 
   return (
@@ -100,12 +107,18 @@ export default function TopNavbar() {
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem className="gap-2">
+            <DropdownMenuItem
+              onClick={handleProfileClick}
+              className="gap-2 cursor-pointer"
+            >
               <User className="w-4 h-4" />
               الملف الشخصي
             </DropdownMenuItem>
 
-            <DropdownMenuItem className="gap-2">
+            <DropdownMenuItem
+              onClick={handleSettingsClick}
+              className="gap-2 cursor-pointer"
+            >
               <Settings className="w-4 h-4" />
               الإعدادات
             </DropdownMenuItem>
