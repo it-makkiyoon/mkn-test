@@ -1,7 +1,9 @@
 "use client";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   ClipboardPenLine,
   MessageSquare,
   MoreHorizontal,
@@ -44,6 +46,28 @@ export default function EmployeeSidebarContent({
     typeof onTogglePinConversation === "function" ||
     typeof onDeleteConversation === "function";
   const [pendingDeleteChat, setPendingDeleteChat] = useState(null);
+  const [otherChatsPage, setOtherChatsPage] = useState(1);
+
+  const MAX_PINNED_CHATS = 10;
+  const OTHER_CHATS_PER_PAGE = 10;
+
+  const totalOtherChatsPages = Math.max(
+    1,
+    Math.ceil(otherChats.length / OTHER_CHATS_PER_PAGE),
+  );
+
+  const safeOtherChatsPage = Math.min(otherChatsPage, totalOtherChatsPages);
+
+  const paginatedOtherChats = otherChats.slice(
+    (safeOtherChatsPage - 1) * OTHER_CHATS_PER_PAGE,
+    safeOtherChatsPage * OTHER_CHATS_PER_PAGE,
+  );
+
+  useEffect(() => {
+    if (otherChatsPage > totalOtherChatsPages) {
+      setOtherChatsPage(totalOtherChatsPages);
+    }
+  }, [otherChatsPage, totalOtherChatsPages]);
 
   const formatRelativeTime = (value) => {
     if (!value) return "";
@@ -69,8 +93,12 @@ export default function EmployeeSidebarContent({
   };
 
   const ChatActionsMenu = ({ chat }) => {
+    const hasReachedPinnedLimit = pinnedChats.length >= MAX_PINNED_CHATS;
     const canTogglePin =
-      typeof onTogglePinConversation === "function" && !isBusy;
+      typeof onTogglePinConversation === "function" &&
+      !isBusy &&
+      (chat?.pinned || !hasReachedPinnedLimit);
+
     const canDelete = typeof onDeleteConversation === "function" && !isBusy;
 
     return (
@@ -97,7 +125,13 @@ export default function EmployeeSidebarContent({
             onClick={() => onTogglePinConversation?.(chat)}
           >
             <Pin className="ml-2" />
-            <span>{chat?.pinned ? "إلغاء التثبيت" : "تثبيت المحادثة"}</span>
+            <span>
+              {chat?.pinned
+                ? "إلغاء التثبيت"
+                : pinnedChats.length >= MAX_PINNED_CHATS
+                  ? "الحد الأقصى للتثبيت 10"
+                  : "تثبيت المحادثة"}
+            </span>
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
@@ -238,8 +272,8 @@ export default function EmployeeSidebarContent({
           <SectionHeader
             title={
               totalChatsCount > 0
-                ? `المحادثات السابقة (${totalChatsCount})`
-                : "المحادثات السابقة"
+                ? `إجمالي المحادثات  (${totalChatsCount})`
+                : "اجمالي المحادثات"
             }
           />
 
@@ -259,7 +293,7 @@ export default function EmployeeSidebarContent({
               {pinnedChats.length > 0 && (
                 <div className="mb-6">
                   <SectionHeader
-                    title="المحادثات المثبتة"
+                    title={`المحادثات المثبتة (${pinnedChats.length})`}
                     icon={<Pin className="h-3.5 w-3.5" />}
                   />
 
@@ -274,14 +308,75 @@ export default function EmployeeSidebarContent({
               {otherChats.length > 0 && (
                 <div>
                   {pinnedChats.length > 0 && (
-                    <SectionHeader title="بقية المحادثات" />
+                    <SectionHeader
+                      title={`بقية المحادثات (${otherChats.length})`}
+                    />
                   )}
 
                   <div className="space-y-1">
-                    {otherChats.map((chat) => (
+                    {paginatedOtherChats.map((chat) => (
                       <ChatRow key={chat.id} chat={chat} />
                     ))}
                   </div>
+
+                  {otherChats.length > OTHER_CHATS_PER_PAGE && (
+                    <div className="flex items-center justify-between px-3 pt-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="rounded-lg text-primary border-primary/20 hover:text-primary"
+                        disabled={safeOtherChatsPage >= totalOtherChatsPages}
+                        onClick={() =>
+                          setOtherChatsPage((prev) =>
+                            Math.min(prev + 1, totalOtherChatsPages),
+                          )
+                        }
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+
+                      <div className="flex items-center gap-1">
+                        {Array.from(
+                          { length: totalOtherChatsPages },
+                          (_, index) => index + 1,
+                        ).map((pageNumber) => {
+                          const isActivePage =
+                            pageNumber === safeOtherChatsPage;
+
+                          return (
+                            <Button
+                              key={pageNumber}
+                              type="button"
+                              variant={isActivePage ? "default" : "outline"}
+                              size="icon"
+                              className={`cursor-pointer h-8 w-8 rounded-lg text-xs ${
+                                isActivePage
+                                  ? "bg-primary/8 text-primary   hover:bg-primary/12"
+                                  : "text-primary border-0  hover:text-primary"
+                              }`}
+                              onClick={() => setOtherChatsPage(pageNumber)}
+                            >
+                              {pageNumber}
+                            </Button>
+                          );
+                        })}
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="rounded-lg text-primary border-primary/20 hover:text-primary"
+                        disabled={safeOtherChatsPage <= 1}
+                        onClick={() =>
+                          setOtherChatsPage((prev) => Math.max(prev - 1, 1))
+                        }
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </>
