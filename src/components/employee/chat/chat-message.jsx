@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Bot, Mail, User, X } from "lucide-react";
+import { Mail, User, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function ChatMessage({
@@ -24,29 +25,46 @@ export default function ChatMessage({
       )
     : [];
 
-const mailtoHref = mailAction?.to
-  ? (() => {
-      const parts = [];
+  const emailFoundChoices = mailFlowChoices.filter(
+    (action) => action?.stage === "email_found",
+  );
 
-      if (mailAction?.cc?.length) {
-        parts.push(`cc=${mailAction.cc.map((v) => encodeURIComponent(v)).join(",")}`);
-      }
+  const shouldShowMailFlowChoices = emailFoundChoices.length > 0;
 
-      if (mailAction?.subject) {
-        parts.push(`subject=${encodeURIComponent(mailAction.subject).replace(/\+/g, "%20")}`);
-      }
+  const mailtoHref = mailAction?.to
+    ? (() => {
+        const parts = [];
 
-      if (mailAction?.body) {
-        parts.push(`body=${encodeURIComponent(mailAction.body).replace(/\+/g, "%20")}`);
-      }
+        if (mailAction?.cc?.length) {
+          parts.push(
+            `cc=${mailAction.cc.map((v) => encodeURIComponent(v)).join(",")}`,
+          );
+        }
 
-      const query = parts.join("&");
+        if (mailAction?.subject) {
+          parts.push(
+            `subject=${encodeURIComponent(mailAction.subject).replace(/\+/g, "%20")}`,
+          );
+        }
 
-      return query
-        ? `mailto:${mailAction.to}?${query}`
-        : `mailto:${mailAction.to}`;
-    })()
-  : null;
+        if (mailAction?.body) {
+          parts.push(
+            `body=${encodeURIComponent(mailAction.body).replace(/\+/g, "%20")}`,
+          );
+        }
+
+        const query = parts.join("&");
+
+        return query
+          ? `mailto:${mailAction.to}?${query}`
+          : `mailto:${mailAction.to}`;
+      })()
+    : null;
+
+  const openMailOnlyHref =
+    !mailAction && shouldShowMailFlowChoices && emailFoundChoices[0]?.to
+      ? `mailto:${emailFoundChoices[0].to}`
+      : null;
 
   const handleMailFlowChoice = (choice) => {
     if (!choice || typeof onMailFlowChoice !== "function") return;
@@ -116,15 +134,27 @@ const mailtoHref = mailAction?.to
   return (
     <div className="flex justify-start">
       <div className="flex items-start max-w-4xl gap-3">
-        <div className="flex items-center justify-center h-9 w-9 shrink-0 rounded-2xl bg-primary/10 text-primary">
-          <Bot className="w-4 h-4" />
+        <div className="flex items-center justify-center bg-white h-9 w-9 shrink-0 rounded-2xl text-primary">
+          <Image
+            src="/images/logo_02.svg"
+            alt="Makkiyoon AI"
+            width={16}
+            height={16}
+            className="object-contain"
+          />
         </div>
 
         <div className="px-4 py-3 border rounded-3xl bg-background">
           <div className="flex items-center gap-2 mb-1">
-            <Bot className="w-4 h-4 text-primary" />
+            <Image
+              src="/images/logo_02.svg"
+              alt="Makkiyoon AI"
+              width={16}
+              height={16}
+              className="object-contain"
+            />
             <span className="text-xs font-medium text-muted-foreground">
-              مساعد الشركة الذكي
+              مساعد مكيون الذكي
             </span>
           </div>
 
@@ -161,9 +191,9 @@ const mailtoHref = mailAction?.to
                 </div>
               ) : null}
 
-              {isTypingDone && mailFlowChoices.length > 0 ? (
+              {isTypingDone && shouldShowMailFlowChoices ? (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {mailFlowChoices.map((action, index) => {
+                  {emailFoundChoices.map((action, index) => {
                     const isCancel = action?.choice === "cancel_mail";
 
                     return (
@@ -187,6 +217,17 @@ const mailtoHref = mailAction?.to
                       </button>
                     );
                   })}
+
+                  {openMailOnlyHref ? (
+                    <a
+                      href={openMailOnlyHref}
+                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl bg-background text-foreground hover:bg-muted"
+                      title="افتح البريد فقط"
+                    >
+                      <Mail className="w-4 h-4" />
+                      افتح البريد فقط
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
             </div>
