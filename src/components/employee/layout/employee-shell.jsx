@@ -329,7 +329,54 @@ export default function EmployeeShell() {
     }
 
     if (choice === "compose_mail") {
-      await handleSendMessage("أريد صياغة رسالة بريد إلكتروني لهذا الموظف.");
+      if (isSending || isLoadingConversation || !conversationId) return;
+
+      setConversationLoadError("");
+      setIsSending(true);
+
+      try {
+        const response = await sendConversationMessage(conversationId, {
+          mail_choice: "compose_mail",
+        });
+
+        const realUserMessage = response?.userMessage;
+        const assistantMessage = response?.assistantMessage;
+        const updatedConversation = response?.conversation ?? null;
+
+        setMessages((prev) => {
+          const nextMessages = [...prev];
+
+          if (realUserMessage) {
+            nextMessages.push(realUserMessage);
+          }
+
+          if (assistantMessage) {
+            nextMessages.push(assistantMessage);
+          }
+
+          return nextMessages;
+        });
+
+        if (updatedConversation) {
+          setConversations((prev) => {
+            const filtered = prev.filter(
+              (item) => item.id !== updatedConversation.id,
+            );
+            return [updatedConversation, ...filtered];
+          });
+        }
+      } catch {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now(),
+            role: "assistant",
+            content: "تعذر بدء مرحلة صياغة البريد حاليًا.",
+          },
+        ]);
+      } finally {
+        setIsSending(false);
+      }
     }
   };
 

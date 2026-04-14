@@ -129,13 +129,14 @@ export async function updateConversation(conversationId, payload = {}) {
   };
 }
 
-export async function sendConversationMessage(conversationId, payload) {
+export async function sendConversationMessage(conversationId, payload = {}) {
   await getCsrfCookie();
 
   const response = await apiClient.post(
     API_ENDPOINTS.conversations.messages.store(conversationId),
     {
-      content: payload.content,
+      content: payload.content ?? null,
+      mail_choice: payload.mail_choice ?? null,
     },
   );
 

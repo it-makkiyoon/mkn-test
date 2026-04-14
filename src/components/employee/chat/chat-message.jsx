@@ -24,29 +24,29 @@ export default function ChatMessage({
       )
     : [];
 
-  const mailtoHref = mailAction?.to
-    ? (() => {
-        const params = new URLSearchParams();
+const mailtoHref = mailAction?.to
+  ? (() => {
+      const parts = [];
 
-        if (mailAction?.cc?.length) {
-          params.set("cc", mailAction.cc.join(","));
-        }
+      if (mailAction?.cc?.length) {
+        parts.push(`cc=${mailAction.cc.map((v) => encodeURIComponent(v)).join(",")}`);
+      }
 
-        if (mailAction?.subject) {
-          params.set("subject", mailAction.subject);
-        }
+      if (mailAction?.subject) {
+        parts.push(`subject=${encodeURIComponent(mailAction.subject).replace(/\+/g, "%20")}`);
+      }
 
-        if (mailAction?.body) {
-          params.set("body", mailAction.body);
-        }
+      if (mailAction?.body) {
+        parts.push(`body=${encodeURIComponent(mailAction.body).replace(/\+/g, "%20")}`);
+      }
 
-        const query = params.toString();
+      const query = parts.join("&");
 
-        return query
-          ? `mailto:${encodeURIComponent(mailAction.to)}?${query}`
-          : `mailto:${encodeURIComponent(mailAction.to)}`;
-      })()
-    : null;
+      return query
+        ? `mailto:${mailAction.to}?${query}`
+        : `mailto:${mailAction.to}`;
+    })()
+  : null;
 
   const handleMailFlowChoice = (choice) => {
     if (!choice || typeof onMailFlowChoice !== "function") return;
@@ -65,6 +65,7 @@ export default function ChatMessage({
   const [displayedContent, setDisplayedContent] = useState(
     isUser ? content : "",
   );
+  const isTypingDone = isUser || isPending || displayedContent === content;
 
   useEffect(() => {
     if (isUser || isPending) {
@@ -147,7 +148,7 @@ export default function ChatMessage({
                 </p>
               ))}
 
-              {mailtoHref ? (
+              {isTypingDone && mailtoHref ? (
                 <div className="pt-2">
                   <a
                     href={mailtoHref}
@@ -160,7 +161,7 @@ export default function ChatMessage({
                 </div>
               ) : null}
 
-              {mailFlowChoices.length > 0 ? (
+              {isTypingDone && mailFlowChoices.length > 0 ? (
                 <div className="flex flex-wrap gap-2 pt-2">
                   {mailFlowChoices.map((action, index) => {
                     const isCancel = action?.choice === "cancel_mail";
