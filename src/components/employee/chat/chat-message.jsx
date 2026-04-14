@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, User } from "lucide-react";
+import { Bot, Mail, User, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function ChatMessage({
@@ -9,8 +9,49 @@ export default function ChatMessage({
   content,
   isPending = false,
   userName = "الموظف",
+  actions = [],
+  onMailFlowChoice,
 }) {
   const isUser = role === "user";
+  const mailAction = Array.isArray(actions)
+    ? actions.find(
+        (action) => action?.type === "mailto_candidate" && action?.enabled,
+      )
+    : null;
+  const mailFlowChoices = Array.isArray(actions)
+    ? actions.filter(
+        (action) => action?.type === "mail_flow_choice" && action?.enabled,
+      )
+    : [];
+
+  const mailtoHref = mailAction?.to
+    ? (() => {
+        const params = new URLSearchParams();
+
+        if (mailAction?.cc?.length) {
+          params.set("cc", mailAction.cc.join(","));
+        }
+
+        if (mailAction?.subject) {
+          params.set("subject", mailAction.subject);
+        }
+
+        if (mailAction?.body) {
+          params.set("body", mailAction.body);
+        }
+
+        const query = params.toString();
+
+        return query
+          ? `mailto:${encodeURIComponent(mailAction.to)}?${query}`
+          : `mailto:${encodeURIComponent(mailAction.to)}`;
+      })()
+    : null;
+
+  const handleMailFlowChoice = (choice) => {
+    if (!choice || typeof onMailFlowChoice !== "function") return;
+    onMailFlowChoice(choice);
+  };
 
   const userInitials =
     userName
@@ -105,6 +146,48 @@ export default function ChatMessage({
                   {paragraph}
                 </p>
               ))}
+
+              {mailtoHref ? (
+                <div className="pt-2">
+                  <a
+                    href={mailtoHref}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl bg-primary text-primary-foreground hover:opacity-90"
+                    title={`فتح البريد إلى ${mailAction?.person_name || mailAction?.to}`}
+                  >
+                    <Mail className="w-4 h-4" />
+                    اضغط هنا لفتح البريد الإلكتروني
+                  </a>
+                </div>
+              ) : null}
+
+              {mailFlowChoices.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {mailFlowChoices.map((action, index) => {
+                    const isCancel = action?.choice === "cancel_mail";
+
+                    return (
+                      <button
+                        key={`${action?.choice || "mail-flow"}-${index}`}
+                        type="button"
+                        onClick={() => handleMailFlowChoice(action?.choice)}
+                        className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl ${
+                          isCancel
+                            ? "bg-background text-foreground hover:bg-muted"
+                            : "bg-primary text-primary-foreground hover:opacity-90"
+                        }`}
+                        title={action?.label || ""}
+                      >
+                        {isCancel ? (
+                          <X className="w-4 h-4" />
+                        ) : (
+                          <Mail className="w-4 h-4" />
+                        )}
+                        {action?.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           )}
         </div>

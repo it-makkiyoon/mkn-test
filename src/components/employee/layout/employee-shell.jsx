@@ -313,6 +313,26 @@ export default function EmployeeShell() {
     }
   };
 
+  const handleMailFlowChoice = async (choice) => {
+    if (isSending || isLoadingConversation || !choice) return;
+
+    if (choice === "cancel_mail") {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          role: "assistant",
+          content: "حسنًا، لن أقوم بإعداد رسالة. يمكنك المتابعة بأي سؤال آخر.",
+        },
+      ]);
+      return;
+    }
+
+    if (choice === "compose_mail") {
+      await handleSendMessage("أريد صياغة رسالة بريد إلكتروني لهذا الموظف.");
+    }
+  };
+
   const showWelcome =
     hasAutoOpenedInitialConversation &&
     messages.length === 0 &&
@@ -346,7 +366,7 @@ export default function EmployeeShell() {
         />
 
         <div className="flex flex-col flex-1 min-h-0 bg-[radial-gradient(#c8ede0,#0ac5b200)] dark:bg-none dark:bg-background">
-         <main className="flex justify-center flex-1 overflow-y-auto">
+          <main className="flex justify-center flex-1 overflow-y-auto">
             <div className="flex flex-col min-h-full">
               {conversationLoadError ? (
                 <div className="px-6 pt-4">
@@ -383,6 +403,7 @@ export default function EmployeeShell() {
                 <ChatMessages
                   messages={messages}
                   userName={user?.name || user?.full_name || "الموظف"}
+                  onMailFlowChoice={handleMailFlowChoice}
                 />
               )}
             </div>

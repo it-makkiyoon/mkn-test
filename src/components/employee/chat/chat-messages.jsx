@@ -6,6 +6,7 @@ import ChatMessage from "./chat-message";
 export default function ChatMessages({
   messages,
   userName = "الموظف",
+  onMailFlowChoice,
 }) {
   const bottomRef = useRef(null);
 
@@ -22,6 +23,8 @@ export default function ChatMessages({
           content={message.content}
           isPending={message.isPending}
           userName={userName}
+          actions={message.metadata?.actions || []}
+          onMailFlowChoice={onMailFlowChoice}
         />
       ))}
 
