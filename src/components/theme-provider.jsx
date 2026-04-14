@@ -1,7 +1,7 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-
+// التحديث
 export function ThemeProvider({ children, ...props }) {
   return (
 <NextThemesProvider
