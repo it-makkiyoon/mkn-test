@@ -1,9 +1,8 @@
 "use client";
-
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
-  Bot,
-  MessageSquarePlus,
+  ClipboardPenLine,
   MessageSquare,
   MoreHorizontal,
   Pin,
@@ -126,8 +125,8 @@ export default function EmployeeSidebarContent({
       <div
         className={`group flex items-center gap-2 rounded-xl px-2 py-1 transition-colors ${
           isActive
-            ? "bg-primary/8 ring-1 ring-primary/15 shadow-sm"
-            : "hover:bg-muted/70"
+            ? "bg-primary/12 ring-1 ring-primary/15 shadow-sm dark:bg-primary/8"
+            : "bg-primary/5 hover:bg-primary/8 dark:bg-transparent dark:hover:bg-muted/70"
         }`}
       >
         <button
@@ -135,13 +134,15 @@ export default function EmployeeSidebarContent({
           onClick={() => onSelectConversation?.(chat)}
           className={`flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-right text-sm transition-colors active:scale-[0.99] ${
             isActive
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground hover:text-foreground"
+              ? "font-light text-primary dark:font-semibold dark:text-foreground"
+              : "font-light text-primary hover:text-primary dark:text-muted-foreground dark:hover:text-foreground"
           }`}
         >
           <MessageSquare
             className={`w-4 h-4 shrink-0 self-start mt-0.5 ${
-              isActive ? "text-primary" : ""
+              isActive
+                ? "text-primary"
+                : "text-primary dark:text-muted-foreground"
             }`}
           />
           <div className="flex-1 min-w-0">
@@ -153,7 +154,9 @@ export default function EmployeeSidebarContent({
               {chatTimeLabel ? (
                 <span
                   className={`shrink-0 text-[10px] ${
-                    isActive ? "text-primary/80" : "text-muted-foreground"
+                    isActive
+                      ? "text-primary/80"
+                      : "text-primary/70 dark:text-muted-foreground"
                   }`}
                 >
                   {chatTimeLabel}
@@ -164,7 +167,9 @@ export default function EmployeeSidebarContent({
             {chatPreview ? (
               <p
                 className={`mt-0.5 line-clamp-1 text-[11px] ${
-                  isActive ? "text-primary/70" : "text-muted-foreground/90"
+                  isActive
+                    ? "text-primary/70"
+                    : "text-primary/65 dark:text-muted-foreground/90"
                 }`}
               >
                 {chatPreview}
@@ -195,17 +200,18 @@ export default function EmployeeSidebarContent({
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <div className="flex items-center h-16 gap-3 px-4 border-b">
-        <div className="flex items-center justify-center w-10 h-10 rounded-2xl bg-primary/10 text-primary">
-          <Bot />
-        </div>
-
-        <div className="min-w-0">
-          <p className="text-sm font-semibold tracking-tight truncate">
+      <div className="flex items-center justify-center h-16 gap-3 px-4 border-b">
+        <div className="flex items-center gap-3">
+          <Image
+            src="/images/logo_01.svg"
+            alt="Makkiyoon AI Logo"
+            width={60}
+            height={60}
+            className="shrink-0"
+            priority
+          />
+          <p className="text-3xl font-semibold tracking-tight text-[#c7a954] dark:text-foreground pt-2">
             Makkiyoon AI
-          </p>
-          <p className="truncate text-[11px] text-muted-foreground">
-            واجهة الموظفين
           </p>
         </div>
       </div>
@@ -216,9 +222,12 @@ export default function EmployeeSidebarContent({
             type="button"
             onClick={() => onNewConversation?.()}
             disabled={isBusy}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-medium bg-primary text-white transition-colors hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-transparent dark:text-foreground dark:hover:bg-muted"
           >
-            <MessageSquarePlus className="h-7 w-7 shrink-0" strokeWidth={1.0} />
+            <ClipboardPenLine
+              className="text-white shadow w-7 h-7 shrink-0 dark:text-current"
+              strokeWidth={1.0}
+            />
             <span className="flex-1">
               {isBusy ? "يرجى الانتظار..." : "محادثة جديدة"}
             </span>

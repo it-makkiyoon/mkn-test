@@ -1,6 +1,20 @@
 "use client";
-import { useState } from "react";
-import { Menu, User, LogOut, LayoutDashboard, Sun, Clock3, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import TemperatureChip from "@/components/shared/temperature-chip";
+import PrayerTimeChip from "@/components/shared/prayer-time-chip";
+
+import Image from "next/image";
+import {
+  Menu,
+  User,
+  LogOut,
+  LayoutDashboard,
+  Clock3,
+  MapPin,
+  Thermometer,
+  Landmark,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -41,6 +55,45 @@ export default function EmployeeNavbar({
   const hasDashboardAccess = abilities?.dashboard_access === true;
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
+  const [saudiTime, setSaudiTime] = useState("");
+  const [saudiDate, setSaudiDate] = useState("");
+  const [saudiPeriod, setSaudiPeriod] = useState("");
+
+  useEffect(() => {
+    const updateSaudiDateTime = () => {
+      const now = new Date();
+
+      const timeParts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Riyadh",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }).formatToParts(now);
+
+      const dateText = new Intl.DateTimeFormat("ar-SA", {
+        timeZone: "Asia/Riyadh",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        weekday: "short",
+      }).format(now);
+
+      const hour = timeParts.find((p) => p.type === "hour")?.value || "12";
+      const minute = timeParts.find((p) => p.type === "minute")?.value || "00";
+      const dayPeriod =
+        timeParts.find((p) => p.type === "dayPeriod")?.value || "AM";
+
+      setSaudiTime(`${hour}:${minute}`);
+      setSaudiDate(dateText);
+      setSaudiPeriod(dayPeriod.toUpperCase() === "AM" ? "صباحًا" : "مساءً");
+    };
+
+    updateSaudiDateTime();
+    const interval = setInterval(updateSaudiDateTime, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   const handleGoToDashboard = () => {
     router.push("/dashboard");
   };
@@ -59,7 +112,7 @@ export default function EmployeeNavbar({
   };
 
   return (
-   <header className="mx-4 mt-4 flex h-16 items-center justify-between rounded-[500px] border border-border/10 bg-background px-5 shadow-lg lg:mx-6 lg:px-6">
+    <header className="mx-4 mt-4 flex h-16 items-center justify-between rounded-[500px] border border-border/70 bg-background px-5 shadow-lg lg:mx-6 lg:px-6">
       {/* Right side in RTL */}
       <div className="flex items-center gap-2">
         {/* Mobile Sidebar Trigger */}
@@ -88,22 +141,60 @@ export default function EmployeeNavbar({
           </SheetContent>
         </Sheet>
 
-<div className="hidden md:flex items-center gap-3 rounded-full  border-border/60  px-5 py-2.5">
-  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
-    <Sun className="w-8 h-8 text-amber-500 " strokeWidth={1.0}  />
-    <span className="text-base font-bold tracking-tight">31°</span>
-  </div>
+        <div className="hidden md:flex items-center gap-3 rounded-full  border-border/60  px-5 py-2.5">
+          <TemperatureChip
+            defaultLatitude={21.389082}
+            defaultLongitude={39.85791}
+            fallbackCityLabel="مكة"
+            defaultIconSrc="/images/icons/hot-temperature_4850450.png"
+            showCity={true}
+            showLabel={false}
+          />
 
-  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
-    <Clock3 className="w-8 h-8 text-emerald-600" strokeWidth={1.0}/>
-    <span className="text-sm font-semibold text-foreground/80" >الفجر 4:58</span>
-  </div>
+          <PrayerTimeChip
+            defaultLatitude={21.389082}
+            defaultLongitude={39.85791}
+            iconSrc="/images/icons/mosque.png"
+            iconSize={30}
+          />
 
-  <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
-    <MapPin className="w-8 h-8 text-sky-600" strokeWidth={1.0} />
-    <span className="text-sm font-semibold text-foreground/80">جدة</span>
-  </div>
-</div>
+          <div className="flex items-center gap-2 rounded-full px-3 py-1.5">
+            <Image
+              src="/images/icons/date.png"
+              alt="درجة الحرارة"
+              width={30}
+              height={30}
+              className="object-contain"
+            />
+            <div className="flex items-center gap-2 text-base font-light tracking-tight text-foreground/90">
+              <div dir="ltr" className="flex items-center tabular-nums">
+                <span>{saudiTime.slice(0, 2)}</span>
+
+                <motion.span
+                  animate={{ opacity: [1, 0.35, 1] }}
+                  transition={{
+                    duration: 1,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="mx-0.5"
+                >
+                  :
+                </motion.span>
+
+                <span>{saudiTime.slice(3, 5)}</span>
+
+                <span className="text-sm font-light ms-2 text-foreground/70">
+                  {saudiPeriod}
+                </span>
+              </div>
+
+              <span className="text-sm font-light text-foreground/70">
+                {saudiDate}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Left side in RTL */}
