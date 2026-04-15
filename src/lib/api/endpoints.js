@@ -5,11 +5,11 @@ export const API_ENDPOINTS = {
   csrf: "/sanctum/csrf-cookie",
 
   auth: {
-    requestOtp: "/api/v1/auth/request-otp",
-    verifyOtp: "/api/v1/auth/verify-otp",
-    logout: "/api/v1/auth/logout",
-    me: "/api/v1/auth/me",
-    abilities: "/api/v1/auth/abilities",
+    requestOtp: "/auth/request-otp",
+    verifyOtp: "/auth/verify-otp",
+    logout: "/auth/logout",
+    me: "/auth/me",
+    abilities: "/auth/abilities",
   },
 
   users: {
@@ -44,14 +44,14 @@ export const API_ENDPOINTS = {
       bulkDelete: "/api/v1/knowledge/documents/bulk/delete",
     },
 
-sources: {
-  index: "/api/v1/knowledge/sources",
-  store: "/api/v1/knowledge/sources",
-  show: (id) => `/api/v1/knowledge/sources/${id}`,
-  update: (id) => `/api/v1/knowledge/sources/${id}`,
-  delete: (id) => `/api/v1/knowledge/sources/${id}`,
-  updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
-},
+    sources: {
+      index: "/api/v1/knowledge/sources",
+      store: "/api/v1/knowledge/sources",
+      show: (id) => `/api/v1/knowledge/sources/${id}`,
+      update: (id) => `/api/v1/knowledge/sources/${id}`,
+      delete: (id) => `/api/v1/knowledge/sources/${id}`,
+      updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
+    },
 
     syncLogs: {
       index: "/api/v1/knowledge/sync-logs",
