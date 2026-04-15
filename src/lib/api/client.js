@@ -24,6 +24,13 @@ apiClient.interceptors.response.use(
 );
 
 export async function getCsrfCookie() {
-  await apiClient.get("/sanctum/csrf-cookie");
+  const csrfUrl = baseURL.replace(/\/api\/v1$/, "") + "/sanctum/csrf-cookie";
+  await axios.get(csrfUrl, {
+    withCredentials: true,
+    headers: {
+      Accept: "application/json",
+      "X-Requested-With": "XMLHttpRequest",
+    },
+  });
   return true;
 }
