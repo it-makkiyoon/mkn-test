@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
 
 export const API_ENDPOINTS = {
   csrf: "/sanctum/csrf-cookie",
@@ -13,59 +13,59 @@ export const API_ENDPOINTS = {
   },
 
   users: {
-    index: "/api/v1/users",
-    store: "/api/v1/users",
-    show: (id) => `/api/v1/users/${id}`,
-    update: (id) => `/api/v1/users/${id}`,
-    delete: (id) => `/api/v1/users/${id}`,
-    bulkDelete: "/api/v1/users/bulk/delete",
-    bulkStatus: "/api/v1/users/bulk/status",
+    index: "/users",
+    store: "/users",
+    show: (id) => `/users/${id}`,
+    update: (id) => `/users/${id}`,
+    delete: (id) => `/users/${id}`,
+    bulkDelete: "/users/bulk/delete",
+    bulkStatus: "/users/bulk/status",
   },
 
   knowledge: {
     categories: {
-      index: "/api/v1/knowledge/categories",
-      store: "/api/v1/knowledge/categories",
-      show: (id) => `/api/v1/knowledge/categories/${id}`,
-      update: (id) => `/api/v1/knowledge/categories/${id}`,
-      delete: (id) => `/api/v1/knowledge/categories/${id}`,
-      toggleStatus: (id) => `/api/v1/knowledge/categories/${id}/toggle-status`,
+      index: "/knowledge/categories",
+      store: "/knowledge/categories",
+      show: (id) => `/knowledge/categories/${id}`,
+      update: (id) => `/knowledge/categories/${id}`,
+      delete: (id) => `/knowledge/categories/${id}`,
+      toggleStatus: (id) => `/knowledge/categories/${id}/toggle-status`,
     },
 
     documents: {
-      index: "/api/v1/knowledge/documents",
-      store: "/api/v1/knowledge/documents",
-      show: (id) => `/api/v1/knowledge/documents/${id}`,
-      update: (id) => `/api/v1/knowledge/documents/${id}`,
-      delete: (id) => `/api/v1/knowledge/documents/${id}`,
-      resync: (id) => `/api/v1/knowledge/documents/${id}/resync`,
+      index: "/knowledge/documents",
+      store: "/knowledge/documents",
+      show: (id) => `/knowledge/documents/${id}`,
+      update: (id) => `/knowledge/documents/${id}`,
+      delete: (id) => `/knowledge/documents/${id}`,
+      resync: (id) => `/knowledge/documents/${id}/resync`,
       processingStatus: (id) =>
-        `/api/v1/knowledge/documents/${id}/processing-status`,
-      bulkDelete: "/api/v1/knowledge/documents/bulk/delete",
+        `/knowledge/documents/${id}/processing-status`,
+      bulkDelete: "/knowledge/documents/bulk/delete",
     },
 
     sources: {
-      index: "/api/v1/knowledge/sources",
-      store: "/api/v1/knowledge/sources",
-      show: (id) => `/api/v1/knowledge/sources/${id}`,
-      update: (id) => `/api/v1/knowledge/sources/${id}`,
-      delete: (id) => `/api/v1/knowledge/sources/${id}`,
-      updateStatus: (id) => `/api/v1/knowledge/sources/${id}/status`,
+      index: "/knowledge/sources",
+      store: "/knowledge/sources",
+      show: (id) => `/knowledge/sources/${id}`,
+      update: (id) => `/knowledge/sources/${id}`,
+      delete: (id) => `/knowledge/sources/${id}`,
+      updateStatus: (id) => `/knowledge/sources/${id}/status`,
     },
 
     syncLogs: {
-      index: "/api/v1/knowledge/sync-logs",
-      show: (id) => `/api/v1/knowledge/sync-logs/${id}`,
+      index: "/knowledge/sync-logs",
+      show: (id) => `/knowledge/sync-logs/${id}`,
     },
   },
 
   conversations: {
-    index: "/api/v1/conversations",
-    store: "/api/v1/conversations",
-    show: (id) => `/api/v1/conversations/${id}`,
-    update: (id) => `/api/v1/conversations/${id}`,
+    index: "/conversations",
+    store: "/conversations",
+    show: (id) => `/conversations/${id}`,
+    update: (id) => `/conversations/${id}`,
     messages: {
-      store: (id) => `/api/v1/conversations/${id}/messages`,
+      store: (id) => `/conversations/${id}/messages`,
     },
   },
 };
