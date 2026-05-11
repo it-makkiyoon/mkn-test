@@ -9,11 +9,7 @@ import {
   Mail,
   BookOpen,
   ContactRound,
-  Headset,
-  BarChart3,
-  FileText,
-  FileType2,
-  BriefcaseBusiness,
+  ShieldCheck,
 } from "lucide-react";
 
 
@@ -69,49 +65,14 @@ const [emblaRef] = useEmblaCarousel(
       iconClass: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
     },
     {
-      icon: Headset,
-      title: "طلب دعم فني",
-      description: "إمكانية طلب الدعم الفني مباشرة عبر الدردشة بسهولة وسرعة.",
-      comingSoon: true,
+      icon: ShieldCheck,
+      title: "دليل الحماية والأمن السيبراني",
+      description:
+        "يمكنك الاستفسار عن سياسات الأمن السيبراني وإرشادات حماية البيانات والتعامل مع التهديدات الإلكترونية.",
+      comingSoon: false,
       cardClass:
-        "border-amber-200/70 bg-gradient-to-br from-amber-50 to-white dark:border-amber-500/20 dark:from-amber-500/10 dark:to-background",
-      iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
-    },
-    {
-      icon: BarChart3,
-      title: "تحليل البيانات والمؤشرات",
-      description: "تحليل البيانات ومؤشرات الأداء بشكل أوضح وأسرع.",
-      comingSoon: true,
-      cardClass:
-        "border-rose-200/70 bg-gradient-to-br from-rose-50 to-white dark:border-rose-500/20 dark:from-rose-500/10 dark:to-background",
-      iconClass: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
-    },
-    {
-      icon: FileText,
-      title: "تلخيص ومعالجة المحتوى",
-      description: "تلخيص المذكرات ومعالجة المحتوى وصياغته بشكل أكثر كفاءة.",
-      comingSoon: true,
-      cardClass:
-        "border-cyan-200/70 bg-gradient-to-br from-cyan-50 to-white dark:border-cyan-500/20 dark:from-cyan-500/10 dark:to-background",
-      iconClass: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
-    },
-    {
-      icon: FileType2,
-      title: "تحويل PDF إلى Word",
-      description: "تحويل ملفات PDF إلى صيغة Word بسهولة وسرعة.",
-      comingSoon: true,
-      cardClass:
-        "border-fuchsia-200/70 bg-gradient-to-br from-fuchsia-50 to-white dark:border-fuchsia-500/20 dark:from-fuchsia-500/10 dark:to-background",
-      iconClass: "bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-300",
-    },
-    {
-      icon: BriefcaseBusiness,
-      title: "طلب خدمات عامة أودو",
-      description: "إمكانية طلب خدمات عامة مرتبطة بأودو عبر الدردشة.",
-      comingSoon: true,
-      cardClass:
-        "border-orange-200/70 bg-gradient-to-br from-orange-50 to-white dark:border-orange-500/20 dark:from-orange-500/10 dark:to-background",
-      iconClass: "bg-orange-500/10 text-orange-600 dark:text-orange-300",
+        "border-teal-200/70 bg-gradient-to-br from-teal-50 to-white dark:border-teal-500/20 dark:from-teal-500/10 dark:to-background",
+      iconClass: "bg-teal-500/10 text-teal-600 dark:text-teal-300",
     },
   ];
 

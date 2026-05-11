@@ -413,8 +413,8 @@ export default function EmployeeShell() {
         />
 
         <div className="flex flex-col flex-1 min-h-0 bg-[radial-gradient(#c8ede0,#0ac5b200)] dark:bg-none dark:bg-background">
-          <main className="flex justify-center flex-1 overflow-y-auto">
-            <div className="flex flex-col min-h-full">
+          <main className="flex flex-1 overflow-y-auto">
+            <div className="flex flex-col min-h-full w-full">
               {conversationLoadError ? (
                 <div className="px-6 pt-4">
                   <div className="px-4 py-3 text-sm border rounded-2xl border-destructive/20 bg-destructive/5 text-destructive">

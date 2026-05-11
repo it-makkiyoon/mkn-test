@@ -15,7 +15,7 @@ export default function ChatMessages({
   }, [messages]);
 
   return (
-    <div className="flex flex-col w-full max-w-5xl gap-6 px-4 py-8 pb-24 mx-auto lg:px-6">
+    <div className="flex flex-col w-full max-w-5xl gap-6 px-4 py-8 pb-24 ms-0 me-auto lg:px-6">
       {messages.map((message) => (
         <ChatMessage
           key={message.id}
