@@ -55,7 +55,7 @@ export default function EmployeeShell() {
         return;
       }
       try {
-        const response = await getConversations();
+        const response = await getConversations({ mine: 1 });
         const items = response?.items ?? [];
 
         if (!mounted) return;
