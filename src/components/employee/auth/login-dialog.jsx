@@ -25,7 +25,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 
-const DOMAIN_OPTIONS = ["@makkiyoon.com", "@almuhtarif.com"];
+const DOMAIN_OPTIONS = ["@makkiyoon.com", "@al-mohtarif.com"];
 
 export default function LoginDialog({ onLoginSuccess }) {
   const [open, setOpen] = useState(false);
