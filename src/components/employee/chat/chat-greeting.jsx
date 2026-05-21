@@ -60,7 +60,11 @@ function getPeriodText(hour24) {
 
 export default function ChatGreeting() {
   const { user } = useAuth();
-  const displayName = user?.full_name || user?.name || "أهلاً بك";
+  const displayName = (user?.full_name || user?.name || "أهلاً بك")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(" ");
 
 const [eyebrowText, setEyebrowText] = useState("");
 const [greetingText, setGreetingText] = useState("");

@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import EmployeeSidebarContent from "./employee-sidebar-content";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import {
   Dialog,
@@ -49,7 +48,6 @@ export default function EmployeeNavbar({
   isLoadingHistory = false,
   isBusy = false,
 }) {
-  const router = useRouter();
   const { user, isAuthenticated, isBootstrapping, abilities, logout } =
     useAuth();
   const hasDashboardAccess = abilities?.dashboard_access === true;
@@ -95,10 +93,11 @@ export default function EmployeeNavbar({
   }, []);
 
   const handleGoToDashboard = () => {
-    router.push("/dashboard");
+    window.open("/dashboard", "_blank", "noopener,noreferrer");
   };
 
   const displayName = user?.full_name || user?.name || "مستخدم";
+  const shortDisplayName = displayName.split(" ").filter(Boolean).slice(0, 2).join(" ");
   const initials = displayName
     .split(" ")
     .map((part) => part[0])
@@ -214,7 +213,7 @@ export default function EmployeeNavbar({
             <DropdownMenuContent align="end" className="w-48 rounded-xl">
               <DropdownMenuItem className="rounded-lg cursor-default focus:bg-transparent focus:text-foreground">
                 <User className="ml-2" />
-                <span>{displayName}</span>
+                <span>{shortDisplayName}</span>
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />

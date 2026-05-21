@@ -6,6 +6,7 @@ import {
   User,
   Settings,
   LogOut,
+  MessageSquare,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,14 @@ export default function TopNavbar() {
             >
               <Settings className="w-4 h-4" />
               الإعدادات
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onClick={() => window.open("/", "_blank")}
+              className="gap-2 cursor-pointer"
+            >
+              <MessageSquare className="w-4 h-4" />
+              عرض صفحة المحادثة
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
