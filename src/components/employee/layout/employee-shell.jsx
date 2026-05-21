@@ -23,6 +23,7 @@ export default function EmployeeShell() {
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [isSending, setIsSending] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [isLoadingConversation, setIsLoadingConversation] = useState(false);
   const [conversationLoadError, setConversationLoadError] = useState("");
@@ -313,70 +314,96 @@ export default function EmployeeShell() {
     }
   };
 
-  const handleMailFlowChoice = async (choice) => {
-    if (isSending || isLoadingConversation || !choice) return;
+  const handleAssistantAction = async ({ action, href }) => {
+    if (!action || isSending || isLoadingConversation) return;
 
-    if (choice === "cancel_mail") {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          role: "assistant",
-          content: "حسنًا، لن أقوم بإعداد رسالة. يمكنك المتابعة بأي سؤال آخر.",
-        },
-      ]);
+    const actionName = String(action?.action || "");
+    const isClientAction = action?.type === "client_action";
+
+    if (isClientAction) {
+      if (!href) return;
+
+      if (actionName.includes("whatsapp")) {
+        window.open(href, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      window.location.href = href;
       return;
     }
 
-    if (choice === "compose_mail") {
-      if (isSending || isLoadingConversation || !conversationId) return;
+    if (!conversationId) return;
 
-      setConversationLoadError("");
-      setIsSending(true);
+    setConversationLoadError("");
+    setIsActionLoading(true);
 
-      try {
-        const response = await sendConversationMessage(conversationId, {
-          mail_choice: "compose_mail",
-        });
+    const pendingAssistantMessage = {
+      id: Date.now() + 3,
+      role: "assistant",
+      content: "جاري التنفيذ...",
+      isPending: true,
+    };
 
-        const realUserMessage = response?.userMessage;
-        const assistantMessage = response?.assistantMessage;
-        const updatedConversation = response?.conversation ?? null;
+    setMessages((prev) => [...prev, pendingAssistantMessage]);
 
-        setMessages((prev) => {
-          const nextMessages = [...prev];
+    try {
+      const isLegacyMailChoice = action?.legacy_mail_choice === true;
 
-          if (realUserMessage) {
-            nextMessages.push(realUserMessage);
-          }
+      const response = await sendConversationMessage(conversationId, {
+        mail_choice: isLegacyMailChoice ? actionName : null,
+        message_type: isLegacyMailChoice ? null : "action",
+        action: isLegacyMailChoice ? null : actionName,
+        employee_id:
+          action?.employee_id ?? action?.employeeId ?? action?.employee?.id ?? null,
+      });
 
-          if (assistantMessage) {
-            nextMessages.push(assistantMessage);
-          }
+      const realUserMessage = response?.userMessage;
+      const assistantMessage = response?.assistantMessage;
+      const updatedConversation = response?.conversation ?? null;
 
-          return nextMessages;
-        });
+      setMessages((prev) => {
+        const withoutTemporary = prev.filter(
+          (item) => item.id !== pendingAssistantMessage.id,
+        );
 
-        if (updatedConversation) {
-          setConversations((prev) => {
-            const filtered = prev.filter(
-              (item) => item.id !== updatedConversation.id,
-            );
-            return [updatedConversation, ...filtered];
-          });
+        const nextMessages = [...withoutTemporary];
+
+        if (realUserMessage) {
+          nextMessages.push(realUserMessage);
         }
-      } catch {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now(),
-            role: "assistant",
-            content: "تعذر بدء مرحلة صياغة البريد حاليًا.",
-          },
-        ]);
-      } finally {
-        setIsSending(false);
+
+        if (assistantMessage) {
+          nextMessages.push(assistantMessage);
+        }
+
+        return nextMessages;
+      });
+
+      if (updatedConversation) {
+        setConversations((prev) => {
+          const filtered = prev.filter(
+            (item) => item.id !== updatedConversation.id,
+          );
+          return [updatedConversation, ...filtered];
+        });
       }
+    } catch {
+      setMessages((prev) => {
+        const withoutTemporary = prev.filter(
+          (item) => item.id !== pendingAssistantMessage.id,
+        );
+
+        return [
+          ...withoutTemporary,
+          {
+            id: Date.now() + 4,
+            role: "assistant",
+            content: "تعذر تنفيذ الإجراء حاليًا. حاول مرة أخرى.",
+          },
+        ];
+      });
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
@@ -450,7 +477,8 @@ export default function EmployeeShell() {
                 <ChatMessages
                   messages={messages}
                   userName={user?.name || user?.full_name || "الموظف"}
-                  onMailFlowChoice={handleMailFlowChoice}
+                  onAssistantAction={handleAssistantAction}
+                  isActionLoading={isActionLoading}
                 />
               )}
             </div>

@@ -132,11 +132,20 @@ export async function updateConversation(conversationId, payload = {}) {
 export async function sendConversationMessage(conversationId, payload = {}) {
   await getCsrfCookie();
 
+  const metadata =
+    payload.metadata && typeof payload.metadata === "object"
+      ? payload.metadata
+      : null;
+
   const response = await apiClient.post(
     API_ENDPOINTS.conversations.messages.store(conversationId),
     {
       content: payload.content ?? null,
       mail_choice: payload.mail_choice ?? null,
+      message_type: payload.message_type ?? null,
+      action: payload.action ?? null,
+      employee_id: payload.employee_id ?? null,
+      metadata,
     },
   );
 

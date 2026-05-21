@@ -6,7 +6,8 @@ import ChatMessage from "./chat-message";
 export default function ChatMessages({
   messages,
   userName = "الموظف",
-  onMailFlowChoice,
+  onAssistantAction,
+  isActionLoading = false,
 }) {
   const bottomRef = useRef(null);
 
@@ -19,12 +20,14 @@ export default function ChatMessages({
       {messages.map((message) => (
         <ChatMessage
           key={message.id}
+          messageId={message.id}
           role={message.role}
           content={message.content}
           isPending={message.isPending}
           userName={userName}
-          actions={message.metadata?.actions || []}
-          onMailFlowChoice={onMailFlowChoice}
+          metadata={message.metadata}
+          onAssistantAction={onAssistantAction}
+          isActionLoading={isActionLoading}
         />
       ))}
 

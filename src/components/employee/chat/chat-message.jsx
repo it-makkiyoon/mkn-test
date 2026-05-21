@@ -2,73 +2,147 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Mail, User, X } from "lucide-react";
+import { Mail, MessageCircle, Sparkles, User, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
+function normalizePhone(phone) {
+  if (!phone) return "";
+
+  const trimmed = String(phone).trim();
+  const withoutPrefix = trimmed.startsWith("+") ? trimmed.slice(1) : trimmed;
+
+  return withoutPrefix.replace(/[^\d]/g, "");
+}
+
+function buildMailtoHref({ email, subject = "", body = "" }) {
+  if (!email) return null;
+
+  const parts = [];
+
+  if (subject) {
+    parts.push(`subject=${encodeURIComponent(subject)}`);
+  }
+
+  if (body) {
+    parts.push(`body=${encodeURIComponent(body)}`);
+  }
+
+  const query = parts.join("&");
+
+  return query ? `mailto:${email}?${query}` : `mailto:${email}`;
+}
+
+function buildWhatsappHref({ phone, text = "" }) {
+  const normalizedPhone = normalizePhone(phone);
+  if (!normalizedPhone) return null;
+
+  if (!text) {
+    return `https://wa.me/${normalizedPhone}`;
+  }
+
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(text)}`;
+}
+
+function getActionIcon(actionName) {
+  if (actionName.includes("whatsapp")) return MessageCircle;
+  if (actionName.includes("improve")) return Sparkles;
+  if (actionName.includes("cancel")) return X;
+  return Mail;
+}
+
+function normalizeLegacyAction(action) {
+  if (action?.type === "mailto_candidate" && action?.enabled && action?.to) {
+    return {
+      type: "client_action",
+      action: "open_email",
+      label: "فتح البريد الإلكتروني",
+      email: action.to,
+      subject: action.subject || "",
+      body: action.body || "",
+    };
+  }
+
+  if (action?.type === "mail_flow_choice" && action?.enabled) {
+    return {
+      type: "workflow_action",
+      action: action.choice,
+      label: action.label || "متابعة",
+      employee_id: action.employee_id,
+      legacy_mail_choice: true,
+    };
+  }
+
+  return null;
+}
+
+function extractActions(metadata) {
+  const directActions = Array.isArray(metadata?.employee_contact_actions)
+    ? metadata.employee_contact_actions
+    : Array.isArray(metadata?.actions)
+      ? metadata.actions
+      : [];
+
+  return directActions
+    .map((item) => {
+      const normalizedLegacy = normalizeLegacyAction(item);
+      if (normalizedLegacy) return normalizedLegacy;
+      return item;
+    })
+    .filter((item) => item?.label && item?.action);
+}
+
 export default function ChatMessage({
+  messageId,
   role,
   content,
   isPending = false,
   userName = "الموظف",
-  actions = [],
-  onMailFlowChoice,
+  metadata = null,
+  onAssistantAction,
+  isActionLoading = false,
 }) {
   const isUser = role === "user";
-  const mailAction = Array.isArray(actions)
-    ? actions.find(
-        (action) => action?.type === "mailto_candidate" && action?.enabled,
-      )
-    : null;
-  const mailFlowChoices = Array.isArray(actions)
-    ? actions.filter(
-        (action) => action?.type === "mail_flow_choice" && action?.enabled,
-      )
-    : [];
+  const availableActions = extractActions(metadata);
 
-  const emailFoundChoices = mailFlowChoices.filter(
-    (action) => action?.stage === "email_found",
-  );
+  const handleActionClick = (actionItem) => {
+    if (typeof onAssistantAction !== "function") return;
 
-  const shouldShowMailFlowChoices = emailFoundChoices.length > 0;
+    let href = null;
 
-  const mailtoHref = mailAction?.to
-    ? (() => {
-        const parts = [];
+    if (actionItem?.action === "open_email") {
+      href = buildMailtoHref({
+        email: actionItem?.email,
+        subject: actionItem?.subject || "",
+        body: actionItem?.body || "",
+      });
+    }
 
-        if (mailAction?.cc?.length) {
-          parts.push(
-            `cc=${mailAction.cc.map((v) => encodeURIComponent(v)).join(",")}`,
-          );
-        }
+    if (actionItem?.action === "open_whatsapp") {
+      href = buildWhatsappHref({
+        phone: actionItem?.phone,
+      });
+    }
 
-        if (mailAction?.subject) {
-          parts.push(
-            `subject=${encodeURIComponent(mailAction.subject).replace(/\+/g, "%20")}`,
-          );
-        }
+    if (actionItem?.action === "send_email_draft") {
+      href = buildMailtoHref({
+        email: actionItem?.email,
+        subject: actionItem?.subject || "",
+        body: actionItem?.body || "",
+      });
+    }
 
-        if (mailAction?.body) {
-          parts.push(
-            `body=${encodeURIComponent(mailAction.body).replace(/\+/g, "%20")}`,
-          );
-        }
+    if (actionItem?.action === "send_whatsapp_draft") {
+      href = buildWhatsappHref({
+        phone: actionItem?.phone,
+        text: actionItem?.body || "",
+      });
+    }
 
-        const query = parts.join("&");
-
-        return query
-          ? `mailto:${mailAction.to}?${query}`
-          : `mailto:${mailAction.to}`;
-      })()
-    : null;
-
-  const openMailOnlyHref =
-    !mailAction && shouldShowMailFlowChoices && emailFoundChoices[0]?.to
-      ? `mailto:${emailFoundChoices[0].to}`
-      : null;
-
-  const handleMailFlowChoice = (choice) => {
-    if (!choice || typeof onMailFlowChoice !== "function") return;
-    onMailFlowChoice(choice);
+    onAssistantAction({
+      messageId,
+      action: actionItem,
+      href,
+    });
   };
 
   const userInitials =
@@ -178,56 +252,36 @@ export default function ChatMessage({
                 </p>
               ))}
 
-              {isTypingDone && mailtoHref ? (
-                <div className="pt-2">
-                  <a
-                    href={mailtoHref}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl bg-primary text-primary-foreground hover:opacity-90"
-                    title={`فتح البريد إلى ${mailAction?.person_name || mailAction?.to}`}
-                  >
-                    <Mail className="w-4 h-4" />
-                    اضغط هنا لفتح البريد الإلكتروني
-                  </a>
-                </div>
-              ) : null}
-
-              {isTypingDone && shouldShowMailFlowChoices ? (
+              {isTypingDone && availableActions.length > 0 ? (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {emailFoundChoices.map((action, index) => {
-                    const isCancel = action?.choice === "cancel_mail";
+                  {availableActions.map((actionItem, index) => {
+                    const actionName = String(actionItem?.action || "");
+                    const isCancel = actionName.includes("cancel");
+                    const ActionIcon = getActionIcon(actionName);
+                    const isDisabledClientActionWithoutTarget =
+                      (actionName.includes("email") &&
+                        !actionItem?.email &&
+                        !actionItem?.href) ||
+                      (actionName.includes("whatsapp") && !actionItem?.phone);
 
                     return (
                       <button
-                        key={`${action?.choice || "mail-flow"}-${index}`}
+                        key={`${actionName || "assistant-action"}-${index}`}
                         type="button"
-                        onClick={() => handleMailFlowChoice(action?.choice)}
+                        onClick={() => handleActionClick(actionItem)}
+                        disabled={isActionLoading || isDisabledClientActionWithoutTarget}
                         className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl ${
                           isCancel
                             ? "bg-background text-foreground hover:bg-muted"
                             : "bg-primary text-primary-foreground hover:opacity-90"
                         }`}
-                        title={action?.label || ""}
+                        title={actionItem?.label || ""}
                       >
-                        {isCancel ? (
-                          <X className="w-4 h-4" />
-                        ) : (
-                          <Mail className="w-4 h-4" />
-                        )}
-                        {action?.label}
+                        <ActionIcon className="w-4 h-4" />
+                        {actionItem?.label}
                       </button>
                     );
                   })}
-
-                  {openMailOnlyHref ? (
-                    <a
-                      href={openMailOnlyHref}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border shadow-sm cursor-pointer rounded-2xl bg-background text-foreground hover:bg-muted"
-                      title="افتح البريد فقط"
-                    >
-                      <Mail className="w-4 h-4" />
-                      افتح البريد فقط
-                    </a>
-                  ) : null}
                 </div>
               ) : null}
             </div>
