@@ -16,6 +16,12 @@ import ChatMessages from "../chat/chat-messages";
 import ChatInput from "../chat/chat-input";
 const EMPLOYEE_ACTIVE_CONVERSATION_STORAGE_KEY =
   "makkiyoon_employee_active_conversation_id";
+const SUPPORTED_WORKFLOW_ACTIONS = new Set([
+  "compose_email",
+  "improve_draft",
+  "cancel_mail",
+  "compose_mail",
+]);
 
 export default function EmployeeShell() {
   const { user, isAuthenticated, isBootstrapping } = useAuth();
@@ -329,6 +335,18 @@ export default function EmployeeShell() {
       }
 
       window.location.href = href;
+      return;
+    }
+
+    if (!SUPPORTED_WORKFLOW_ACTIONS.has(actionName)) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 5,
+          role: "assistant",
+          content: "هذا الإجراء غير مدعوم حاليًا داخل المحادثة.",
+        },
+      ]);
       return;
     }
 

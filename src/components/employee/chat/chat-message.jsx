@@ -258,11 +258,13 @@ export default function ChatMessage({
                     const actionName = String(actionItem?.action || "");
                     const isCancel = actionName.includes("cancel");
                     const ActionIcon = getActionIcon(actionName);
+                    const isClientAction = actionItem?.type === "client_action";
                     const isDisabledClientActionWithoutTarget =
-                      (actionName.includes("email") &&
+                      isClientAction &&
+                      ((actionName.includes("email") &&
                         !actionItem?.email &&
                         !actionItem?.href) ||
-                      (actionName.includes("whatsapp") && !actionItem?.phone);
+                        (actionName.includes("whatsapp") && !actionItem?.phone));
 
                     return (
                       <button
