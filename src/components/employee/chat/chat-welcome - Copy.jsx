@@ -15,7 +15,7 @@ export default function ChatWelcome() {
         />
 
         <h1 className="mb-3 text-3xl font-bold tracking-tight text-[#095741] dark:text-foreground sm:text-4xl">
-          المساعد الذكي بشركة مكيون
+         منصة مكيون للذكاء الاصطناعي
         </h1>
       </div>
 

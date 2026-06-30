@@ -228,7 +228,7 @@ export default function ChatMessage({
               className="object-contain"
             />
             <span className="text-xs font-medium text-muted-foreground">
-              مساعد مكيون الذكي
+             منصة مكيون للذكاء الاصطناعي
             </span>
           </div>
 

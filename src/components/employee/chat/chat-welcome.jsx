@@ -103,7 +103,7 @@ const [emblaRef] = useEmblaCarousel(
   transition={{ duration: 0.8, ease: "easeOut", delay: 0.15 }}
   className="mb-3 text-3xl font-bold tracking-tight text-[#095741] dark:text-foreground sm:text-4xl"
 >
-  المساعد الذكي بشركة مكيون
+  منصة مكيون للذكاء الاصطناعي
 </motion.h1>
       </div>
 
