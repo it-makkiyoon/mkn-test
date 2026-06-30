@@ -4,7 +4,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "mkn.makkiyoon.com",
+        hostname: "mkn-test.makkiyoon.com",
       },
     ],
   },
