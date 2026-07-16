@@ -380,6 +380,10 @@ export default function ConversationsTable({
                     العنوان
                   </TableHead>
 
+                  <TableHead className="min-w-[180px] text-right">
+                    اسم المستخدم
+                  </TableHead>
+
                   <TableHead className="w-[120px] text-center">
                     الحالة
                   </TableHead>
@@ -448,6 +452,22 @@ export default function ConversationsTable({
                           </div>
                         </TableCell>
 
+                        <TableCell className="text-right align-middle">
+                          <div className="max-w-[220px]">
+                            <p className="font-medium line-clamp-1">
+                              {conversation.userName || "—"}
+                            </p>
+                            {conversation.user?.email ? (
+                              <p
+                                className="text-xs text-muted-foreground line-clamp-1"
+                                dir="ltr"
+                              >
+                                {conversation.user.email}
+                              </p>
+                            ) : null}
+                          </div>
+                        </TableCell>
+
                         <TableCell className="text-center align-middle">
                           <Badge
                             variant={
@@ -506,7 +526,7 @@ export default function ConversationsTable({
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center h-28">
+                    <TableCell colSpan={10} className="text-center h-28">
                       <div className="space-y-1">
                         <p className="font-medium">لا توجد محادثات مطابقة</p>
                         <p className="text-sm text-muted-foreground">

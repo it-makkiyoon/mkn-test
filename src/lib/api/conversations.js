@@ -45,6 +45,14 @@ function normalizeConversation(item = {}) {
   const resolvedTitle =
     rawTitle || fallbackFromFirstMessage.trim() || "محادثة جديدة";
   const resolvedPreview = latestMessageContent.trim();
+  const user = item.user && typeof item.user === "object" ? item.user : null;
+  const userName =
+    user?.full_name?.trim?.() ||
+    user?.name?.trim?.() ||
+    item.user_name ||
+    item.userName ||
+    user?.email ||
+    "";
 
   return {
     id: item.id ?? item.conversation_id ?? item.conversationId ?? null,
@@ -58,6 +66,15 @@ function normalizeConversation(item = {}) {
         : resolvedPreview,
     createdAt: item.created_at ?? item.createdAt ?? null,
     updatedAt: item.updated_at ?? item.updatedAt ?? null,
+    lastMessageAt: item.last_message_at ?? item.lastMessageAt ?? null,
+    status: item.status ?? "active",
+    priority: item.priority ?? "normal",
+    source: item.source ?? null,
+    userId: item.user_id ?? item.userId ?? user?.id ?? null,
+    user,
+    userName,
+    messages_count:
+      item.messages_count ?? item.message_count ?? item.total_messages ?? null,
     pinned: Boolean(item.pinned ?? item.is_pinned ?? false),
     messages: normalizedMessages,
   };
@@ -78,7 +95,8 @@ export async function getConversations(params = {}) {
 
   return {
     items: items.map(normalizeConversation),
-    pagination: payload?.meta ?? null,
+    pagination: response?.data?.meta?.pagination ?? null,
+    statistics: response?.data?.meta?.statistics ?? null,
     raw: response.data,
   };
 }

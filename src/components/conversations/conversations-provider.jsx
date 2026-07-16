@@ -18,6 +18,7 @@ const ConversationsContext = createContext(null);
 
 export function ConversationsProvider({ children }) {
   const [conversations, setConversations] = useState([]);
+  const [statistics, setStatistics] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isBootstrapped, setIsBootstrapped] = useState(false);
   const [error, setError] = useState(null);
@@ -29,10 +30,12 @@ export function ConversationsProvider({ children }) {
     try {
       const result = await getConversations();
       setConversations(Array.isArray(result?.items) ? result.items : []);
+      setStatistics(result?.statistics ?? null);
     } catch (err) {
       console.error("Failed to load conversations", err);
       setError(err);
       setConversations([]);
+      setStatistics(null);
     } finally {
       setIsLoading(false);
       setIsBootstrapped(true);
@@ -65,6 +68,27 @@ export function ConversationsProvider({ children }) {
     );
   }, []);
 
+  const reflectStatusChange = useCallback(
+    (conversationId, nextStatus) => {
+      const previousStatus = conversations.find(
+        (conversation) => String(conversation.id) === String(conversationId),
+      )?.status;
+
+      if (!previousStatus || previousStatus === nextStatus) return;
+
+      setStatistics((previous) => {
+        if (!previous) return previous;
+
+        return {
+          ...previous,
+          [previousStatus]: Math.max(0, (previous[previousStatus] ?? 0) - 1),
+          [nextStatus]: (previous[nextStatus] ?? 0) + 1,
+        };
+      });
+    },
+    [conversations],
+  );
+
   const fetchConversationDetails = useCallback(async (conversationId) => {
     try {
       const result = await getConversation(conversationId);
@@ -92,12 +116,13 @@ export function ConversationsProvider({ children }) {
         if (result?.item) {
           mergeConversationLocally(conversationId, result.item);
         }
+        reflectStatusChange(conversationId, "archived");
       } catch (err) {
         console.error("Failed to archive conversation", err);
         setConversations(previous);
       }
     },
-    [conversations, patchConversationLocally, mergeConversationLocally]
+    [conversations, patchConversationLocally, mergeConversationLocally, reflectStatusChange]
   );
 
   const unarchiveConversation = useCallback(
@@ -111,12 +136,13 @@ export function ConversationsProvider({ children }) {
         if (result?.item) {
           mergeConversationLocally(conversationId, result.item);
         }
+        reflectStatusChange(conversationId, "active");
       } catch (err) {
         console.error("Failed to unarchive conversation", err);
         setConversations(previous);
       }
     },
-    [conversations, patchConversationLocally, mergeConversationLocally]
+    [conversations, patchConversationLocally, mergeConversationLocally, reflectStatusChange]
   );
 
   const flagConversation = useCallback(
@@ -142,12 +168,13 @@ export function ConversationsProvider({ children }) {
             is_flagged: true,
           });
         }
+        reflectStatusChange(conversationId, "flagged");
       } catch (err) {
         console.error("Failed to flag conversation", err);
         setConversations(previous);
       }
     },
-    [conversations, patchConversationLocally, mergeConversationLocally]
+    [conversations, patchConversationLocally, mergeConversationLocally, reflectStatusChange]
   );
 
   const unflagConversation = useCallback(
@@ -173,12 +200,13 @@ export function ConversationsProvider({ children }) {
             is_flagged: false,
           });
         }
+        reflectStatusChange(conversationId, "active");
       } catch (err) {
         console.error("Failed to unflag conversation", err);
         setConversations(previous);
       }
     },
-    [conversations, patchConversationLocally, mergeConversationLocally]
+    [conversations, patchConversationLocally, mergeConversationLocally, reflectStatusChange]
   );
 
   const closeConversation = useCallback(
@@ -192,12 +220,13 @@ export function ConversationsProvider({ children }) {
         if (result?.item) {
           mergeConversationLocally(conversationId, result.item);
         }
+        reflectStatusChange(conversationId, "closed");
       } catch (err) {
         console.error("Failed to close conversation", err);
         setConversations(previous);
       }
     },
-    [conversations, patchConversationLocally, mergeConversationLocally]
+    [conversations, patchConversationLocally, mergeConversationLocally, reflectStatusChange]
   );
 
   const togglePinConversation = useCallback(
@@ -241,6 +270,7 @@ export function ConversationsProvider({ children }) {
   const value = useMemo(
     () => ({
       conversations,
+      statistics,
       isLoading,
       isBootstrapped,
       error,
@@ -255,6 +285,7 @@ export function ConversationsProvider({ children }) {
     }),
     [
       conversations,
+      statistics,
       isLoading,
       isBootstrapped,
       error,

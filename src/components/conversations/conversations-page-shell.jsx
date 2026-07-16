@@ -16,6 +16,7 @@ export default function ConversationsPageShell({
 }) {
   const {
     conversations,
+    statistics,
     fetchConversationDetails,
     archiveConversation,
     unarchiveConversation,
@@ -84,7 +85,9 @@ export default function ConversationsPageShell({
 
       <ConversationsTabs activeFilter={filter} />
 
-      {showStats && <ConversationsStats conversations={conversations} />}
+      {showStats && (
+        <ConversationsStats conversations={conversations} statistics={statistics} />
+      )}
 
       <ConversationsFilters
         searchTerm={searchTerm}
